@@ -22,7 +22,7 @@ Teams sing on one shared screen. **Antu** (अंतु), a neutral AI anchor wi
 
 ## Antu's voice and grammar
 
-- Female Hindi voice: default `simran_hi_social_energetic` (bulbul:v4-flash). Alternatives to audition: `ritu_hi_social_lively`, `ishita_hi_ads`, `aparna_hi_customer`. Change with `TTS_SPEAKER`.
+- Female Hindi voice: **`ritu_hi_social_lively`** (bulbul:v4-flash), picked by ear from a 4-voice audition on 2026-12-25. Runners-up: `simran_hi_social_energetic`, `ishita_hi_ads`, `aparna_hi_customer`. Change with `TTS_SPEAKER`.
 - Every Hindi line uses feminine first person: "मैं सुन रही हूँ", "मैं तैयार हूँ", never "रहा". The LLM system prompt enforces it, and fixed lines must be checked by hand.
 
 ## Why this, not a scorekeeper
@@ -74,3 +74,9 @@ Existing party apps (e.g. World of Antakshari) run turns, timers and scores, and
 ## Out of scope this week
 
 Online multi-device rooms (need a realtime service), accounts, real lyrics, audio fingerprinting, Antu as a player. The Day 1 solo word duel is shelved as a mode; its engine is reused for the *Shabd* round.
+
+## Findings log
+
+- **2026-12-25 · LLM must not pick the letter.** Asked to announce the next letter after "दीवाना" (correct: न), `sarvam-105b*` said द or क in 2 of 5 replies. The engine (`src/lib/akshara.ts`) owns every letter; the LLM only gets it as a fact to say.
+- **2026-12-25 · Chat model.** `sarvam-105b` reasons by default and returned empty content after spending 600 tokens (~11 s). Default switched to `sarvam-105b-conversations` (no reasoning, 1–3 s).
+- **2026-12-25 · Single letters are heard with their vowel.** TTS saying "अक्षर म" comes back from STT as "माँ" / "ना". Announce letters in a carrier phrase ("'म' से गाना") and never parse a lone letter from STT.

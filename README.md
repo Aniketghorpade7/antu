@@ -13,7 +13,7 @@ Full concept and rules: [docs/CONCEPT.md](docs/CONCEPT.md).
 | Step | Sarvam product | Model (verified on docs.sarvam.ai, 2026-12-25) |
 |---|---|---|
 | A team's sung (or spoken) line → text | Speech-to-Text | `saaras:v4` |
-| Antu's reactions, song recognition, banter | Chat Completions (OpenAI-compatible) | `sarvam-105b` |
+| Antu's reactions, song recognition, banter | Chat Completions (OpenAI-compatible) | `sarvam-105b-conversations` |
 | Antu speaks (and sings, beta) | Text-to-Speech | `bulbul:v4-flash` |
 
 ## Setup
@@ -68,6 +68,8 @@ Day 1 uses a ~90-word **hand-written seed list** (`data/hi/seed-words.txt`) only
 | Last-word accuracy on **sung** lines (`saaras:v4`, `hi-IN`, `npm run bench:stt`) | _TBD (Dec 26)_ |
 | Single-word STT accuracy on spoken words (30 utterances) | _TBD_ |
 | Median turn latency (stop-speaking → Antu starts talking) | _TBD_ |
+| Warm API latency, 2026-12-25 smoke test | STT 0.25–0.5 s · TTS (short line) 0.4–0.8 s · chat 1.2–3 s |
+| LLM asked to pick the next letter itself | wrong in 2 of 5 replies, so the engine computes the letter and the LLM only reacts |
 
 ## Status
 

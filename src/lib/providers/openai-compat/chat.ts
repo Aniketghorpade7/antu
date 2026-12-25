@@ -35,7 +35,13 @@ export class OpenAICompatChat implements ChatModel {
       }),
     });
     if (!res.ok) throw new ProviderError(this.cfg.name, res.status, await res.text());
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return json.choices?.[0]?.message?.content ?? "";
+    const json = (await res.json()) as { choices?: { message?: { content?: string | null }; finish_reason?: string }[] };
+    const choice = json.choices?.[0];
+    const content = choice?.message?.content ?? "";
+    if (!content.trim() && choice?.finish_reason === "length") {
+      // Reasoning models can burn the whole budget before answering.
+      throw new ProviderError(this.cfg.name, 200, "empty reply: max_tokens used up (reasoning model?); raise maxTokens or set CHAT_REASONING_EFFORT=none");
+    }
+    return content;
   }
 }

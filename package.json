@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "bench:stt": "node --env-file-if-exists=.env.local node_modules/.bin/tsx scripts/bench-stt.mts"
+    "bench:stt": "node --env-file-if-exists=.env.local node_modules/.bin/tsx scripts/bench-stt.mts",
+    "smoke": "node --env-file-if-exists=.env.local node_modules/.bin/tsx scripts/smoke.mts"
   },
   "author": "",
   "license": "ISC",

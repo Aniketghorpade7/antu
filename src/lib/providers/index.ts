@@ -6,13 +6,13 @@ import { SarvamTTS } from "./sarvam/tts";
 import type { Providers } from "./types";
 
 /**
- * Antu's default voice: female Hindi, energetic style. "simran" is listed under
- * Hindi *Female* in docs.sarvam.ai TTS best-practices; the `_social_energetic`
- * style is from the bulbul:v4-flash speaker enum (2026-12-25). Speaker IDs are
- * model-specific, so this default applies only to bulbul:v4-flash.
- * Alternatives to audition: ritu_hi_social_lively, ishita_hi_ads, aparna_hi_customer.
+ * Antu's voice: female Hindi, lively style. Chosen by ear on 2026-12-25 from a
+ * 4-voice audition (scripts/smoke.mts). "ritu" is listed in Sarvam's female voice
+ * recommendations; the ID is from the bulbul:v4-flash speaker enum. Speaker IDs
+ * are model-specific, so this default applies only to bulbul:v4-flash.
+ * Runners-up: simran_hi_social_energetic, ishita_hi_ads, aparna_hi_customer.
  */
-export const ANTU_VOICE = "simran_hi_social_energetic";
+export const ANTU_VOICE = "ritu_hi_social_lively";
 
 /**
  * Single place that reads env and picks vendors. "auto" = Sarvam if SARVAM_API_KEY
@@ -44,7 +44,9 @@ export function getProviders(env: NodeJS.ProcessEnv = process.env): Providers {
           name: "chat",
           baseUrl: env.CHAT_BASE_URL ?? `${base}/v2`,
           apiKey: env.CHAT_API_KEY ?? key,
-          model: env.CHAT_MODEL ?? "sarvam-105b",
+          // sarvam-105b reasons by default and can spend all max_tokens thinking (empty reply, ~11 s).
+          // The -conversations variant is built for voice agents: no reasoning, ~1-3 s. Measured 2026-12-25.
+          model: env.CHAT_MODEL ?? "sarvam-105b-conversations",
           authHeader: env.CHAT_AUTH_HEADER ?? "api-subscription-key",
           reasoningEffort: env.CHAT_REASONING_EFFORT || undefined,
         })
