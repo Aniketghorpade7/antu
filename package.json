@@ -1,7 +1,7 @@
 {
-  "name": "antakshari-duel",
+  "name": "antu",
   "version": "0.1.0",
-  "description": "Voice-first Hindi word Antakshari vs an AI friend, built on Sarvam AI",
+  "description": "Antu: your AI Antakshari anchor. Voice-first team Antakshari built on Sarvam AI",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -6,6 +6,15 @@ import { SarvamTTS } from "./sarvam/tts";
 import type { Providers } from "./types";
 
 /**
+ * Antu's default voice: female Hindi, energetic style. "simran" is listed under
+ * Hindi *Female* in docs.sarvam.ai TTS best-practices; the `_social_energetic`
+ * style is from the bulbul:v4-flash speaker enum (2026-12-25). Speaker IDs are
+ * model-specific, so this default applies only to bulbul:v4-flash.
+ * Alternatives to audition: ritu_hi_social_lively, ishita_hi_ads, aparna_hi_customer.
+ */
+export const ANTU_VOICE = "simran_hi_social_energetic";
+
+/**
  * Single place that reads env and picks vendors. "auto" = Sarvam if SARVAM_API_KEY
  * is set, else mock. Change keys/vendors in .env only; game code never changes.
  */
@@ -25,7 +34,7 @@ export function getProviders(env: NodeJS.ProcessEnv = process.env): Providers {
           apiKey: key,
           baseUrl: base,
           model: env.TTS_MODEL ?? "bulbul:v4-flash",
-          speaker: env.TTS_SPEAKER || undefined,
+          speaker: env.TTS_SPEAKER || (env.TTS_MODEL && env.TTS_MODEL !== "bulbul:v4-flash" ? undefined : ANTU_VOICE),
           pace: env.TTS_PACE ? Number(env.TTS_PACE) : undefined,
         })
       : new MockTTS();

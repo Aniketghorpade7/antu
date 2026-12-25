@@ -115,12 +115,12 @@ export default function Home() {
 
   return (
     <main>
-      <h1>अंताक्षरी Duel</h1>
+      <h1>Antu · अंतु</h1>
       <p className="sub">Say a Hindi word that starts with the shown letter. 8 seconds!</p>
 
       <div className="bar">
         <span>You {"❤️".repeat(state.lives.player)}</span>
-        <span>Dost {"❤️".repeat(state.lives.opponent)}</span>
+        <span>Antu {"❤️".repeat(state.lives.opponent)}</span>
       </div>
 
       <div className="key">{key ?? "★"}</div>
@@ -132,7 +132,7 @@ export default function Home() {
 
       {phase === "idle" || phase === "over" ? (
         <div className="row">
-          {phase === "over" && <strong>{state.winner === "player" ? "🎉 You win!" : "Dost wins!"}</strong>}
+          {phase === "over" && <strong>{state.winner === "player" ? "🎉 You win!" : "Antu wins!"}</strong>}
           <button onClick={start}>{phase === "over" ? "Play again" : "Start"}</button>
         </div>
       ) : (
@@ -148,7 +148,7 @@ export default function Home() {
             <input
               value={heard}
               onChange={(e) => setHeard(e.target.value)}
-              placeholder={phase === "transcribing" ? "सुन रहा हूँ…" : "heard / type your word"}
+              placeholder={phase === "transcribing" ? "सुन रही हूँ…" : "heard / type your word"}
               disabled={phase === "thinking"}
             />
             <button onClick={() => submit(heard)} disabled={!heard.trim() || phase === "thinking" || phase === "recording"}>
@@ -156,7 +156,7 @@ export default function Home() {
             </button>
           </div>
           {rawHeard && rawHeard !== heard && <p className="muted">STT heard: “{rawHeard}”</p>}
-          {phase === "thinking" && <p className="muted">Dost सोच रहा है…</p>}
+          {phase === "thinking" && <p className="muted">Antu सोच रही है…</p>}
         </>
       )}
       {error && <p className="bad">{error}</p>}
@@ -164,7 +164,7 @@ export default function Home() {
       <ul className="log">
         {state.history.map((m, i) => (
           <li key={i} className={m.verdict === "ok" ? "ok" : "bad"}>
-            {m.by === "player" ? "You" : "Dost"}: {m.word ?? "—"} <span className="muted">{VERDICT_HI[m.verdict]}</span>
+            {m.by === "player" ? "You" : "Antu"}: {m.word ?? "—"} <span className="muted">{VERDICT_HI[m.verdict]}</span>
           </li>
         ))}
       </ul>

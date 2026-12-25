@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./globals.css";
 
-export const metadata = { title: "Antakshari Duel", description: "Voice-first Hindi word Antakshari against an AI friend" };
+export const metadata = { title: "Antu: your AI Antakshari anchor", description: "Antu listens, judges and hosts your Antakshari night, in Hindi" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
