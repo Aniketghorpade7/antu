@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# benchmark audio (personal voice recordings)
+bench/**/*.wav
+bench/**/*.mp3
+bench/**/*.m4a
+bench/**/*.webm
+bench/**/*.ogg
+bench/**/*.opus
+bench/**/*.flac
+bench/**/*.aac
+
+# local tooling
+.claude/
