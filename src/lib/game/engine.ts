@@ -2,7 +2,7 @@
  * Pure game rules: no network, no timers, no randomness except an injected rng.
  * Both the API route and the tests drive this module directly.
  */
-import { chains, cleanWord, endKey } from "../akshara";
+import { chains, cleanWord, endKeys } from "../akshara";
 import type { Dictionary, Difficulty, Entry } from "./dictionary";
 
 export type Player = "player" | "opponent";
@@ -38,7 +38,10 @@ export function newGame(lives = 3, first: Player = "player"): GameState {
   };
 }
 
-export const requiredKey = (s: GameState) => (s.lastWord ? endKey(s.lastWord) : null);
+/** Letters the next word may start with ([] = anything, first move). */
+export const requiredKeys = (s: GameState): string[] => (s.lastWord ? endKeys(s.lastWord) : []);
+/** Primary letter, for display. */
+export const requiredKey = (s: GameState) => requiredKeys(s)[0] ?? null;
 
 export function judge(s: GameState, word: string | null, dict: Dictionary): Verdict {
   if (word === null || !cleanWord(word)) return "timeout";
@@ -83,8 +86,8 @@ export function targetDifficulty(s: GameState): Difficulty {
 
 /** Legal, unused words for the current required key, closest to the target difficulty first. */
 export function candidates(s: GameState, dict: Dictionary, limit = 8): Entry[] {
-  const key = requiredKey(s);
-  const pool = key ? dict.startingWith(key) : allEntries(dict);
+  const keys = requiredKeys(s);
+  const pool = keys.length ? [...new Map(keys.flatMap((k) => dict.startingWith(k)).map((e) => [e.word, e])).values()] : allEntries(dict);
   const target = targetDifficulty(s);
   return pool
     .filter((e) => !s.used.includes(e.word))

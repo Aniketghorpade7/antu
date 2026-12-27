@@ -98,8 +98,24 @@ export function startKeys(word: string): string[] {
   return conj ? [conj, cons[0]] : [cons[0]];
 }
 
+/** Vowels that, after another syllable, are sung with a य glide: जाए = "jaa-ye", हवाई = "hawaa-yi". */
+const GLIDE_VOWELS = new Set(["इ", "ए", "ऐ"]); // keys after VOWEL_FAMILY merging (ई→इ, ऐ stays)
+
+/**
+ * Every key the next word may start with. Usually just endKey(); for a word ending in
+ * an independent इ/ई/ए/ऐ after another syllable, य is accepted too, because that is how
+ * players hear it when sung (singing benchmark, 2026-12-26: 3 of 4 "misses" were this).
+ */
+export function endKeys(word: string): string[] {
+  const key = endKey(word);
+  if (!key) return [];
+  const aksharas = segmentAksharas(word);
+  const lastIsVowel = consonantsOf(aksharas.at(-1)!).length === 0;
+  return lastIsVowel && aksharas.length > 1 && GLIDE_VOWELS.has(key) ? [key, "य"] : [key];
+}
+
 /** Can `next` legally follow `prev`? */
 export function chains(prev: string, next: string): boolean {
-  const key = endKey(prev);
-  return key !== null && startKeys(next).includes(key);
+  const starts = startKeys(next);
+  return endKeys(prev).some((k) => starts.includes(k));
 }

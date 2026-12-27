@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chains, cleanWord, endKey, segmentAksharas, startKeys } from "./akshara";
+import { chains, cleanWord, endKey, endKeys, segmentAksharas, startKeys } from "./akshara";
 
 describe("cleanWord", () => {
   it("strips punctuation, spaces, Latin and danda that STT may add", () => {
@@ -80,7 +80,39 @@ describe("startKeys: which end-keys a word can satisfy", () => {
   });
 });
 
+describe("endKeys: sung vowel endings also accept य (2026-12-26 benchmark finding)", () => {
+  it.each([
+    ["जाए", ["ए", "य"]], // sung "jaa-ye"
+    ["आए", ["ए", "य"]],
+    ["हवाई", ["इ", "य"]], // sung "hawaa-yi"
+    ["नाई", ["इ", "य"]],
+    ["गए", ["ए", "य"]],
+  ] as const)("%s → %j", (word, keys) => {
+    expect(endKeys(word)).toEqual(keys);
+  });
+  it("leaves every other ending as a single key", () => {
+    expect(endKeys("कमला")).toEqual(["ल"]);
+    expect(endKeys("पत्र")).toEqual(["त्र"]);
+    expect(endKeys("जाओ")).toEqual(["ओ"]); // no glide rule for ओ (no evidence yet)
+    expect(endKeys("ए")).toEqual(["ए"]); // a lone vowel has nothing to glide from
+    expect(endKeys("")).toEqual([]);
+  });
+  it("endKey stays the primary (spelled) key", () => {
+    expect(endKey("जाए")).toBe("ए");
+  });
+});
+
 describe("chains(prev, next)", () => {
+  it.each([
+    ["जाए", "याद", true], // य accepted
+    ["जाए", "एक", true], // vowel still accepted
+    ["हवाई", "यमुना", true],
+    ["हवाई", "इमली", true],
+    ["कमला", "यमुना", false], // no glide after a consonant ending
+  ] as const)("glide: %s → %s = %s", (a, b, ok) => {
+    expect(chains(a, b)).toBe(ok);
+  });
+
   it.each([
     ["कमला", "लड्डू", true],
     ["कमल", "लोटा", true],

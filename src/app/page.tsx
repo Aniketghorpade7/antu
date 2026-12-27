@@ -1,86 +1,103 @@
 "use client";
 /**
- * Day-1 UI: mic → STT → editable "heard" box → judge + opponent → TTS.
- * Timer policy (open design decision, see README): the 8 s clock runs until you
- * STOP recording (or submit typed text); STT latency and tap-to-correct don't count.
+ * Team mode: teams sing on one shared screen, Antu (neutral host) listens and judges.
+ * Flow per turn: Antu announces → 10 s to start → record (max 20 s) → STT → room confirms or
+ * fixes what was heard → engine judges → Antu speaks the verdict → host may overrule.
+ * All rules live in src/lib/game/team.ts (unit-tested); this file is only UI and audio.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { endKey } from "@/lib/akshara";
-import { newGame, TURN_SECONDS, type GameState, type Verdict } from "@/lib/game/engine";
+import { announceTurn, finale, letterText, overruleLine, verdictLine, welcome } from "@/lib/game/antuLines";
+import { newTeamGame, overrule, playTurn, winners, type SungLine, type SongVerdict, type TeamGame } from "@/lib/game/team";
 
-type Phase = "idle" | "turn" | "recording" | "transcribing" | "review" | "thinking" | "over";
-const VERDICT_HI: Record<Verdict, string> = {
+const START_SECONDS = 10;
+const SING_SECONDS = 20;
+type Phase = "setup" | "speaking" | "ready" | "arming" | "recording" | "transcribing" | "review" | "over";
+
+const VERDICT_LABEL: Record<SongVerdict, string> = {
   ok: "✓ सही",
-  repeat: "✗ दोहराया!",
   "wrong-start": "✗ ग़लत अक्षर",
-  "not-in-dictionary": "✗ शब्दकोश में नहीं",
+  repeat: "✗ दोहराया!",
   timeout: "✗ समय ख़त्म",
+  "no-line": "✗ सुनाई नहीं दिया",
 };
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export default function Home() {
-  const [state, setState] = useState<GameState>(() => newGame());
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [left, setLeft] = useState(TURN_SECONDS);
+async function speak(text: string) {
+  try {
+    const res = await fetch("/api/tts", { method: "POST", body: JSON.stringify({ text }) });
+    if (!res.ok) return;
+    const audio = new Audio(URL.createObjectURL(await res.blob()));
+    await audio.play();
+    await new Promise((r) => (audio.onended = r));
+  } catch {
+    /* voice is best-effort; the text is always on screen */
+  }
+}
+
+export default function TeamMode() {
+  const [names, setNames] = useState(["Jhankaar", "Filmy", "", ""]);
+  const [rounds, setRounds] = useState(5);
+  const [game, setGame] = useState<TeamGame | null>(null);
+  const [phase, setPhase] = useState<Phase>("setup");
+  const [left, setLeft] = useState(START_SECONDS);
+  const [antuSays, setAntuSays] = useState("");
   const [heard, setHeard] = useState("");
-  const [rawHeard, setRawHeard] = useState("");
-  const [line, setLine] = useState("");
+  const [draft, setDraft] = useState<SungLine>({ firstWord: "", lastWord: "" });
   const [error, setError] = useState("");
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
 
-  const key = state.lastWord ? endKey(state.lastWord) : null;
-  const timerRunning = phase === "turn" || phase === "recording";
+  const say = useCallback(async (text: string) => {
+    setAntuSays(text);
+    setPhase("speaking");
+    await speak(text);
+  }, []);
 
-  const submit = useCallback(
-    async (word: string | null) => {
-      setPhase("thinking");
-      setError("");
-      const t0 = Date.now();
-      try {
-        const res = await fetch("/api/turn", { method: "POST", body: JSON.stringify({ state, word }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setState({ ...data.state, turn: "opponent" }); // show player's result while opponent "thinks"
-        if (data.opponent) {
-          await sleep(Math.max(0, data.opponent.thinkMs - (Date.now() - t0)));
-          setLine(data.opponent.line);
-          const tts = await fetch("/api/tts", { method: "POST", body: JSON.stringify({ text: data.opponent.line }) });
-          if (tts.ok) {
-            const audio = new Audio(URL.createObjectURL(await tts.blob()));
-            await audio.play().catch(() => {});
-            await new Promise((r) => (audio.onended = r)).catch(() => {});
-          }
-        }
-        setState(data.state);
-        setHeard("");
-        setRawHeard("");
-        setLeft(TURN_SECONDS);
-        setPhase(data.state.over ? "over" : "turn");
-      } catch (e) {
-        setError((e as Error).message);
-        setPhase("review");
+  const startTurn = useCallback(
+    async (g: TeamGame) => {
+      if (g.over) {
+        await say(finale(winners(g)));
+        setPhase("over");
+        return;
       }
+      await say(announceTurn(g.teams[g.turn].name, g.keys));
+      setHeard("");
+      setError("");
+      setDraft({ firstWord: "", lastWord: "" });
+      setLeft(START_SECONDS);
+      setPhase("ready");
     },
-    [state],
+    [say],
   );
 
-  const stopRecording = useCallback(() => rec.current?.state === "recording" && rec.current.stop(), []);
+  const judge = useCallback(
+    async (line: SungLine | null) => {
+      if (!game) return;
+      const team = game.teams[game.turn].name;
+      const keysBefore = game.keys;
+      const { game: next, verdict } = playTurn(game, line);
+      setGame(next);
+      await say(verdictLine(verdict, team, verdict === "ok" ? next.keys : keysBefore));
+      await startTurn(next);
+    },
+    [game, say, startTurn],
+  );
 
-  // 8-second clock
+  // Countdown for "ready" (time to start singing) and "recording" (time to finish).
   useEffect(() => {
-    if (!timerRunning) return;
+    if (phase !== "ready" && phase !== "recording") return;
     if (left <= 0) {
-      if (phase === "recording") stopRecording(); // got the word out in time; transcribe it
-      else void submit(null);
+      if (phase === "recording") rec.current?.stop();
+      else void judge(null);
       return;
     }
     const id = setTimeout(() => setLeft((l) => +(l - 0.1).toFixed(1)), 100);
     return () => clearTimeout(id);
-  }, [timerRunning, left, phase, stopRecording, submit]);
+  }, [phase, left, judge]);
 
   async function startRecording() {
     setError("");
+    // "arming" pauses the clock: a mic-permission prompt must not eat the team's time.
+    setPhase("arming");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
@@ -90,84 +107,183 @@ export default function Home() {
         stream.getTracks().forEach((t) => t.stop());
         setPhase("transcribing");
         const form = new FormData();
-        form.append("audio", new Blob(chunks.current, { type: mr.mimeType }), "turn.webm");
-        const res = await fetch("/api/stt", { method: "POST", body: form });
-        const data = await res.json();
-        if (!res.ok) setError(data.error);
-        setHeard(data.word ?? "");
-        setRawHeard(data.heard ?? "");
+        form.append("audio", new Blob(chunks.current, { type: mr.mimeType }), "line.webm");
+        try {
+          const res = await fetch("/api/stt", { method: "POST", body: form });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+          setHeard(data.heard ?? "");
+          setDraft({ firstWord: data.firstWord ?? "", lastWord: data.lastWord ?? "", opening: data.opening ?? "" });
+        } catch (e) {
+          setError(`Couldn't transcribe: ${(e as Error).message}. Type the first and last word below.`);
+        }
         setPhase("review");
       };
       mr.start();
       rec.current = mr;
+      setLeft(SING_SECONDS);
       setPhase("recording");
     } catch (e) {
-      setError(`Mic unavailable: ${(e as Error).message}. Type your word instead.`);
+      setError(`Mic unavailable (${(e as Error).message}). Type the first and last word instead.`);
+      setPhase("review");
     }
   }
 
-  function start() {
-    setState(newGame());
-    setLine("");
-    setLeft(TURN_SECONDS);
-    setPhase("turn");
+  async function begin() {
+    try {
+      const g = newTeamGame(names, rounds);
+      setGame(g);
+      setError("");
+      await say(welcome(g.teams));
+      await startTurn(g);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
-  return (
-    <main>
-      <h1>Antu · अंतु</h1>
-      <p className="sub">Say a Hindi word that starts with the shown letter. 8 seconds!</p>
+  async function doOverrule() {
+    if (!game) return;
+    const g = overrule(game);
+    if (g === game) return;
+    setGame(g);
+    const nowAccepted = g.history.at(-1)!.verdict === "ok";
+    await say(overruleLine(nowAccepted) + (nowAccepted ? ` अगला अक्षर ${letterText(g.keys)}।` : ""));
+    if (g.over) setPhase("over");
+    else await startTurn(g);
+  }
 
-      <div className="bar">
-        <span>You {"❤️".repeat(state.lives.player)}</span>
-        <span>Antu {"❤️".repeat(state.lives.opponent)}</span>
-      </div>
-
-      <div className="key">{key ?? "★"}</div>
-      <div className="timer">
-        <div style={{ width: `${(left / TURN_SECONDS) * 100}%` }} />
-      </div>
-
-      {line && <p>🗣️ {line}</p>}
-
-      {phase === "idle" || phase === "over" ? (
-        <div className="row">
-          {phase === "over" && <strong>{state.winner === "player" ? "🎉 You win!" : "Antu wins!"}</strong>}
-          <button onClick={start}>{phase === "over" ? "Play again" : "Start"}</button>
-        </div>
-      ) : (
-        <>
-          <div className="row">
-            {phase === "recording" ? (
-              <button className="rec" onClick={stopRecording}>■ Stop</button>
-            ) : (
-              <button onClick={startRecording} disabled={phase !== "turn"}>🎤 Speak</button>
-            )}
+  if (phase === "setup" || !game) {
+    return (
+      <main>
+        <h1>Antu · अंतु</h1>
+        <p className="sub">Your AI Antakshari anchor. Teams sing, Antu listens, judges and keeps score.</p>
+        <h3>Teams (2–4)</h3>
+        {names.map((n, i) => (
+          <div className="row" key={i}>
+            <input value={n} placeholder={`Team ${i + 1}${i >= 2 ? " (optional)" : ""}`} onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
           </div>
-          <div className="row">
-            <input
-              value={heard}
-              onChange={(e) => setHeard(e.target.value)}
-              placeholder={phase === "transcribing" ? "सुन रही हूँ…" : "heard / type your word"}
-              disabled={phase === "thinking"}
-            />
-            <button onClick={() => submit(heard)} disabled={!heard.trim() || phase === "thinking" || phase === "recording"}>
-              Submit
-            </button>
-          </div>
-          {rawHeard && rawHeard !== heard && <p className="muted">STT heard: “{rawHeard}”</p>}
-          {phase === "thinking" && <p className="muted">Antu सोच रही है…</p>}
-        </>
-      )}
-      {error && <p className="bad">{error}</p>}
-
-      <ul className="log">
-        {state.history.map((m, i) => (
-          <li key={i} className={m.verdict === "ok" ? "ok" : "bad"}>
-            {m.by === "player" ? "You" : "Antu"}: {m.word ?? "—"} <span className="muted">{VERDICT_HI[m.verdict]}</span>
-          </li>
         ))}
-      </ul>
+        <div className="row">
+          <label>
+            Rounds:{" "}
+            <select value={rounds} onChange={(e) => setRounds(Number(e.target.value))}>
+              {[3, 5, 7].map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <button onClick={begin}>Start Antakshari 🎤</button>
+        {error && <p className="bad">{error}</p>}
+        <p className="muted">
+          One shared screen. Antu never takes sides, and the host can always overrule her. Prefer words? Try the <a href="/duel">word round</a>.
+        </p>
+      </main>
+    );
+  }
+
+  const team = game.teams[game.turn];
+  const total = phase === "recording" ? SING_SECONDS : START_SECONDS;
+  const last = game.history.at(-1);
+
+  return (
+    <main className="wide">
+      <div className="topbar">
+        <strong>Antu · अंतु</strong>
+        <span>
+          Round {Math.min(game.round, game.rounds)} / {game.rounds}
+        </span>
+      </div>
+
+      <div className="grid">
+        <section className="card">
+          {phase === "over" ? (
+            <h2>🏆 {winners(game).map((w) => w.name).join(" & ")}</h2>
+          ) : (
+            <>
+              <div className="muted">Now singing</div>
+              <h2>{team.name}</h2>
+              <div className="letter">{game.keys.length ? game.keys.join(" / ") : "★"}</div>
+              <div className="timer">
+                <div style={{ width: `${(left / total) * 100}%` }} />
+              </div>
+              {phase === "ready" && (
+                <button className="big" onClick={startRecording}>
+                  🎤 Sing now ({Math.ceil(left)}s)
+                </button>
+              )}
+              {phase === "recording" && (
+                <button className="big rec" onClick={() => rec.current?.stop()}>
+                  ■ Done singing ({Math.ceil(left)}s)
+                </button>
+              )}
+              {phase === "arming" && <p>🎤 Starting the mic…</p>}
+              {phase === "transcribing" && <p>🎧 Antu सुन रही है…</p>}
+              {phase === "review" && (
+                <div className="review">
+                  {heard && (
+                    <p className="muted">
+                      What we heard: <em>{heard}</em>
+                    </p>
+                  )}
+                  <div className="row">
+                    <label>
+                      First word
+                      <input value={draft.firstWord} onChange={(e) => setDraft({ ...draft, firstWord: e.target.value })} />
+                    </label>
+                    <label>
+                      Last word
+                      <input value={draft.lastWord} onChange={(e) => setDraft({ ...draft, lastWord: e.target.value })} />
+                    </label>
+                  </div>
+                  <div className="row">
+                    <input placeholder="Song title (optional, helps catch repeats)" value={draft.title ?? ""} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+                  </div>
+                  <div className="row">
+                    <button onClick={() => judge(draft)} disabled={!draft.firstWord.trim() || !draft.lastWord.trim()}>
+                      ✓ Confirm
+                    </button>
+                    <button className="ghost" onClick={() => judge(null)}>
+                      ✗ Couldn&apos;t sing
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        <aside className="card">
+          <h3>Scoreboard</h3>
+          {game.teams.map((t, i) => (
+            <div key={t.name} className={`score ${i === game.turn && phase !== "over" ? "active" : ""}`}>
+              <span>{t.name}</span>
+              <strong>{t.score}</strong>
+            </div>
+          ))}
+          {last && (
+            <p className="muted">
+              Last: {game.teams[last.team].name} {VERDICT_LABEL[last.verdict]}
+              {last.overruled ? " (host)" : ""}
+            </p>
+          )}
+        </aside>
+      </div>
+
+      {antuSays && (
+        <div className="antu">
+          <span className="avatar">🎙️</span>
+          <span>{antuSays}</span>
+        </div>
+      )}
+
+      <div className="row">
+        <button className="ghost" onClick={doOverrule} disabled={!last?.line || ["speaking", "arming", "recording", "transcribing"].includes(phase)}>
+          ⚖️ Overrule last call
+        </button>
+        {phase === "over" && <button onClick={() => setPhase("setup")}>Play again</button>}
+      </div>
+      {error && <p className="bad">{error}</p>}
     </main>
   );
 }

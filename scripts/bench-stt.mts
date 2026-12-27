@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { cleanWord, endKey } from "../src/lib/akshara";
+import { cleanWord, endKey, endKeys } from "../src/lib/akshara";
 import { SarvamSTT } from "../src/lib/providers/sarvam/stt";
 
 const dir = process.argv[2] ?? "bench/sung";
@@ -42,7 +42,8 @@ for (const row of rows) {
   results.push({
     file: basename(file), note, expected, heardLast, heardWords: words.length, ms, error,
     wordOk: !!expected && heardLast === cleanWord(expected),
-    aksharaOk: !!expected && !!heardLast && endKey(heardLast) === endKey(expected),
+    // expected may be a word or just its ending letter; a heard word passes if any accepted key matches.
+    aksharaOk: !!expected && !!heardLast && endKeys(heardLast).includes(endKey(expected) ?? ""),
   });
 }
 

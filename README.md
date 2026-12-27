@@ -65,8 +65,8 @@ Day 1 uses a ~90-word **hand-written seed list** (`data/hi/seed-words.txt`) only
 
 | Metric | Result |
 |---|---|
-| Ending-letter accuracy on **sung** lines (`saaras:v4`, `hi-IN`, 12 real clips, `npm run bench:stt`) | **8/12 (67%)** with the original rule; 3 of the 4 misses were our rule, not STT (see CONCEPT findings) |
-| STT latency on sung clips (13–28 s, warm) | median **0.9 s** (0.3–1.1 s) |
+| Ending-letter accuracy on **sung** lines (`saaras:v4`, `hi-IN`, 12 real clips, `npm run bench:stt`) | **11/12 (92%)** after the vowel-ending rule fix (was 8/12 = 67% before; 3 of 4 misses were our rule, not STT) |
+| STT latency on sung clips (13–28 s, warm) | median **0.65–0.9 s** across two runs |
 | Single-word STT accuracy on spoken words (30 utterances) | _TBD_ |
 | Median turn latency (stop-speaking → Antu starts talking) | _TBD_ |
 | Warm API latency, 2026-12-25 smoke test | STT 0.25–0.5 s · TTS (short line) 0.4–0.8 s · chat 1.2–3 s |

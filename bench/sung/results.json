@@ -5,7 +5,7 @@
     "expected": "म",
     "heardLast": "हम",
     "heardWords": 24,
-    "ms": 1119,
+    "ms": 956,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -16,7 +16,7 @@
     "expected": "ल",
     "heardLast": "चल",
     "heardWords": 29,
-    "ms": 996,
+    "ms": 674,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -27,10 +27,10 @@
     "expected": "य",
     "heardLast": "हवाई",
     "heardWords": 33,
-    "ms": 1052,
+    "ms": 812,
     "error": "",
     "wordOk": false,
-    "aksharaOk": false
+    "aksharaOk": true
   },
   {
     "file": "04.ogg",
@@ -38,7 +38,7 @@
     "expected": "ह",
     "heardLast": "हूँ",
     "heardWords": 47,
-    "ms": 883,
+    "ms": 811,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -49,7 +49,7 @@
     "expected": "र",
     "heardLast": "तेरे",
     "heardWords": 30,
-    "ms": 934,
+    "ms": 596,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -60,7 +60,7 @@
     "expected": "ह",
     "heardLast": "है",
     "heardWords": 24,
-    "ms": 652,
+    "ms": 521,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -71,10 +71,10 @@
     "expected": "य",
     "heardLast": "जाए",
     "heardWords": 28,
-    "ms": 688,
+    "ms": 473,
     "error": "",
     "wordOk": false,
-    "aksharaOk": false
+    "aksharaOk": true
   },
   {
     "file": "08.ogg",
@@ -82,7 +82,7 @@
     "expected": "ओ",
     "heardLast": "जा",
     "heardWords": 34,
-    "ms": 732,
+    "ms": 654,
     "error": "",
     "wordOk": false,
     "aksharaOk": false
@@ -93,10 +93,10 @@
     "expected": "य",
     "heardLast": "आए",
     "heardWords": 41,
-    "ms": 922,
+    "ms": 610,
     "error": "",
     "wordOk": false,
-    "aksharaOk": false
+    "aksharaOk": true
   },
   {
     "file": "10.ogg",
@@ -104,7 +104,7 @@
     "expected": "र",
     "heardLast": "इशारा",
     "heardWords": 29,
-    "ms": 894,
+    "ms": 748,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -115,7 +115,7 @@
     "expected": "न",
     "heardLast": "चांदनी",
     "heardWords": 23,
-    "ms": 685,
+    "ms": 442,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
@@ -126,7 +126,7 @@
     "expected": "र",
     "heardLast": "मेरे",
     "heardWords": 15,
-    "ms": 344,
+    "ms": 251,
     "error": "",
     "wordOk": false,
     "aksharaOk": true
