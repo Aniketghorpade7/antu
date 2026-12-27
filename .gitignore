@@ -19,3 +19,6 @@ bench/**/*.aac
 
 # local tooling
 .claude/
+
+# written by `next dev` (Next.js 16 agent notes), regenerated automatically
+AGENTS.md

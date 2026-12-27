@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { announceTurn, finale, letterText, overruleLine, verdictLine, welcome } from "@/lib/game/antuLines";
 import { newTeamGame, overrule, playTurn, winners, type SungLine, type SongVerdict, type TeamGame } from "@/lib/game/team";
+import { checkMic, micErrorMessage, recordingName, speak, unlockAudio } from "@/lib/client/media";
 
 const START_SECONDS = 10;
 const SING_SECONDS = 20;
@@ -21,18 +22,6 @@ const VERDICT_LABEL: Record<SongVerdict, string> = {
   "no-line": "✗ सुनाई नहीं दिया",
 };
 
-async function speak(text: string) {
-  try {
-    const res = await fetch("/api/tts", { method: "POST", body: JSON.stringify({ text }) });
-    if (!res.ok) return;
-    const audio = new Audio(URL.createObjectURL(await res.blob()));
-    await audio.play();
-    await new Promise((r) => (audio.onended = r));
-  } catch {
-    /* voice is best-effort; the text is always on screen */
-  }
-}
-
 export default function TeamMode() {
   const [names, setNames] = useState(["Jhankaar", "Filmy", "", ""]);
   const [rounds, setRounds] = useState(5);
@@ -43,6 +32,7 @@ export default function TeamMode() {
   const [heard, setHeard] = useState("");
   const [draft, setDraft] = useState<SungLine>({ firstWord: "", lastWord: "" });
   const [error, setError] = useState("");
+  const [micNote, setMicNote] = useState(""); // persistent: mic blocked → typed mode
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
 
@@ -107,7 +97,7 @@ export default function TeamMode() {
         stream.getTracks().forEach((t) => t.stop());
         setPhase("transcribing");
         const form = new FormData();
-        form.append("audio", new Blob(chunks.current, { type: mr.mimeType }), "line.webm");
+        form.append("audio", new Blob(chunks.current, { type: mr.mimeType }), recordingName(mr.mimeType));
         try {
           const res = await fetch("/api/stt", { method: "POST", body: form });
           const data = await res.json();
@@ -124,14 +114,18 @@ export default function TeamMode() {
       setLeft(SING_SECONDS);
       setPhase("recording");
     } catch (e) {
-      setError(`Mic unavailable (${(e as Error).message}). Type the first and last word instead.`);
+      setError(`${micErrorMessage(e)} You can type the first and last word instead.`);
       setPhase("review");
     }
   }
 
   async function begin() {
+    unlockAudio(); // must run inside the tap, before any await (mobile autoplay rules)
     try {
       const g = newTeamGame(names, rounds);
+      // Ask for the mic now, while the host is looking at the screen, not mid-turn.
+      const mic = await checkMic();
+      setMicNote(mic.ok ? "" : mic.message + " Until then, type the first and last word of each song.");
       setGame(g);
       setError("");
       await say(welcome(g.teams));
@@ -283,6 +277,7 @@ export default function TeamMode() {
         </button>
         {phase === "over" && <button onClick={() => setPhase("setup")}>Play again</button>}
       </div>
+      {micNote && <p className="bad">🎤 {micNote}</p>}
       {error && <p className="bad">{error}</p>}
     </main>
   );
