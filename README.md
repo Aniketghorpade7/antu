@@ -4,9 +4,11 @@
 
 Teams sing on one shared screen. **Antu**, a neutral AI host with a female Hindi voice, listens, judges the ending akshara, keeps score and talks with the room the way a human anchor would. She never plays and never takes sides; humans always have the final say. Built for the Sarvam AI Year-End Hackathon (Dec 2026).
 
+**▶ Live: https://antu-six.vercel.app** (works best in Chrome on a phone or laptop; allow the microphone)
+
 Full concept and rules: [docs/CONCEPT.md](docs/CONCEPT.md).
 
-> Day 1 code below is the shared foundation (akshara rule, provider seam, voice loop). It currently runs as a word-duel prototype, which becomes the "word round" for teams.
+> Team mode is the main page. The original word duel lives at `/duel` and becomes the word round.
 
 ## Sarvam AI usage (core loop, not a bolt-on)
 
