@@ -36,16 +36,25 @@ for (const row of rows) {
     error = (e as Error).message;
   }
   const ms = Date.now() - t0;
-  const heardLast = transcript.split(/\s+/).map(cleanWord).filter(Boolean).at(-1) ?? "";
+  const words = transcript.split(/\s+/).map(cleanWord).filter(Boolean);
+  const heardLast = words.at(-1) ?? "";
+  // Only single words and scores are kept: full transcripts of songs are lyrics and must not be saved or committed.
   results.push({
-    file: basename(file), note, expected, heardLast, transcript, ms, error,
-    wordOk: heardLast === cleanWord(expected),
-    aksharaOk: !!heardLast && endKey(heardLast) === endKey(expected),
+    file: basename(file), note, expected, heardLast, heardWords: words.length, ms, error,
+    wordOk: !!expected && heardLast === cleanWord(expected),
+    aksharaOk: !!expected && !!heardLast && endKey(heardLast) === endKey(expected),
   });
 }
 
+if (results.every((r) => !r.expected)) {
+  // Suggest mode: manifest has no ground truth yet. Print what was heard so a human can fill in the real last words.
+  console.table(results.map(({ file, note, heardLast, heardWords, ms, error }) => ({ file, note, heardLast, heardWords, ms, error })));
+  console.log("\nNo last_word values in the manifest yet: fill in what was actually sung, then re-run to score.");
+  process.exit(0);
+}
+
 const pct = (n: number) => `${((100 * n) / results.length).toFixed(0)}%`;
-console.table(results.map(({ transcript, ...r }) => r));
+console.table(results);
 const ms = results.map((r) => r.ms).sort((a, b) => a - b);
 console.log(`\nN=${results.length}  last-word exact: ${pct(results.filter((r) => r.wordOk).length)}  ending-akshara correct: ${pct(results.filter((r) => r.aksharaOk).length)}  median latency: ${ms[Math.floor(ms.length / 2)]} ms`);
 console.log("Decision rule (docs/CONCEPT.md): ending-akshara ≥ 70% → judge sung lines; else fall back to the spoken last word.");

@@ -77,6 +77,7 @@ Online multi-device rooms (need a realtime service), accounts, real lyrics, audi
 
 ## Findings log
 
-- **2026-12-25 · LLM must not pick the letter.** Asked to announce the next letter after "दीवाना" (correct: न), `sarvam-105b*` said द or क in 2 of 5 replies. The engine (`src/lib/akshara.ts`) owns every letter; the LLM only gets it as a fact to say.
+- **2026-12-25 · LLM must not pick the letter.** Asked to announce the next letter after "दीवाना" (correct: न), `sarvam-105b*` said द or क in 2 of the 4 calls that returned a reply (2 more came back empty). The engine (`src/lib/akshara.ts`) owns every letter; the LLM only gets it as a fact to say.
 - **2026-12-25 · Chat model.** `sarvam-105b` reasons by default and returned empty content after spending 600 tokens (~11 s). Default switched to `sarvam-105b-conversations` (no reasoning, 1–3 s).
 - **2026-12-25 · Single letters are heard with their vowel.** TTS saying "अक्षर म" comes back from STT as "माँ" / "ना". Announce letters in a carrier phrase ("'म' से गाना") and never parse a lone letter from STT.
+- **2026-12-26 · Singing benchmark.** 12 real sung clips (WhatsApp voice notes, up to the last 28 s). Saaras got the ending letter right in **8/12 (67%)**, median latency 0.9 s warm. Of the 4 misses, 3 were *our rule*: STT heard जाए / आए / हवाई correctly, but players hear those vowel endings as **य**, while the engine said ए / इ. Only 1 was a real STT miss (sung जाओ heard as जा). Accepting both the vowel and य for such endings would score 11/12 (92%).

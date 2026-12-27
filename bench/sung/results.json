@@ -1,0 +1,134 @@
+[
+  {
+    "file": "01.ogg",
+    "note": "agar tum mil jao (full 26s)",
+    "expected": "म",
+    "heardLast": "हम",
+    "heardWords": 24,
+    "ms": 1119,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "02.ogg",
+    "note": "Falak Tak chal sath mere (last 28s of 52s)",
+    "expected": "ल",
+    "heardLast": "चल",
+    "heardWords": 29,
+    "ms": 996,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "03.ogg",
+    "note": "hava havai (last 28s of 52s)",
+    "expected": "य",
+    "heardLast": "हवाई",
+    "heardWords": 33,
+    "ms": 1052,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": false
+  },
+  {
+    "file": "04.ogg",
+    "note": "jaha tum ho vaha me bhi hu (last 28s of 43s)",
+    "expected": "ह",
+    "heardLast": "हूँ",
+    "heardWords": 47,
+    "ms": 883,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "05.ogg",
+    "note": "Jhuki Jhuki Nazar Teri (last 28s of 38s)",
+    "expected": "र",
+    "heardLast": "तेरे",
+    "heardWords": 30,
+    "ms": 934,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "06.ogg",
+    "note": "Kahin Mujhe Pyar Hua To Nahin (full 22s)",
+    "expected": "ह",
+    "heardLast": "है",
+    "heardWords": 24,
+    "ms": 652,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "07.ogg",
+    "note": "song1 (full 22s)",
+    "expected": "य",
+    "heardLast": "जाए",
+    "heardWords": 28,
+    "ms": 688,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": false
+  },
+  {
+    "file": "08.ogg",
+    "note": "song2 (last 28s of 37s)",
+    "expected": "ओ",
+    "heardLast": "जा",
+    "heardWords": 34,
+    "ms": 732,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": false
+  },
+  {
+    "file": "09.ogg",
+    "note": "song3 (full 25s)",
+    "expected": "य",
+    "heardLast": "आए",
+    "heardWords": 41,
+    "ms": 922,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": false
+  },
+  {
+    "file": "10.ogg",
+    "note": "tere sang yaraa (full 29s)",
+    "expected": "र",
+    "heardLast": "इशारा",
+    "heardWords": 29,
+    "ms": 894,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "11.ogg",
+    "note": "tumhe dekhu naa (last 28s of 29s)",
+    "expected": "न",
+    "heardLast": "चांदनी",
+    "heardWords": 23,
+    "ms": 685,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  },
+  {
+    "file": "12.ogg",
+    "note": "WhatsApp Audio 2026-12-25 at 5.53.33 PM (full 13s)",
+    "expected": "र",
+    "heardLast": "मेरे",
+    "heardWords": 15,
+    "ms": 344,
+    "error": "",
+    "wordOk": false,
+    "aksharaOk": true
+  }
+]
