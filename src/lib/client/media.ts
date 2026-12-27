@@ -52,28 +52,57 @@ export async function speak(text: string): Promise<void> {
 
 export type MicCheck = { ok: true } | { ok: false; message: string };
 
-export function micErrorMessage(e: unknown): string {
+/** In-app browsers (Android WebView, Facebook/Instagram/LinkedIn/X/WhatsApp) refuse the mic silently. */
+export function isInAppBrowser(ua: string): boolean {
+  return /; wv\)|FBAN|FBAV|Instagram|LinkedInApp|Line\/|WhatsApp|Twitter|Snapchat|GSA\//i.test(ua);
+}
+
+export function micErrorMessage(e: unknown, ctx: { permission?: string; inApp?: boolean } = {}): string {
   const name = (e as { name?: string })?.name ?? "";
-  if (name === "NotAllowedError" || name === "SecurityError")
-    return "Microphone is blocked for this site. Tap the lock/settings icon next to the address → Permissions → Microphone → Allow, then reload.";
+  if (ctx.inApp)
+    return "You're in an app's built-in browser, which blocks the microphone. Tap ⋮ (or Share) → \"Open in Chrome/Safari\", then press Start again.";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    if (ctx.permission === "denied")
+      return "The microphone was blocked for this site earlier. Tap the icon left of the address → Permissions (or Site settings) → Microphone → Allow, then reload.";
+    return "The browser refused the microphone without asking. On Android: Settings → Apps → Chrome → Permissions → Microphone → Allow. Then reload and press Start.";
+  }
   if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone found on this device.";
   if (name === "NotReadableError") return "The microphone is busy in another app (call, recorder?). Close it and try again.";
   return `Microphone unavailable (${name || (e as Error)?.message || "unknown"}).`;
 }
 
+async function permissionState(): Promise<string> {
+  try {
+    return (await navigator.permissions.query({ name: "microphone" as PermissionName })).state;
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Short technical line so a screenshot tells us exactly what happened. */
+function diagnostic(e: unknown, permission: string, inApp: boolean): string {
+  const ua = navigator.userAgent;
+  const browser = ua.match(/(EdgA|SamsungBrowser|Firefox|CriOS|Chrome|Version)\/[\d]+/)?.[0] ?? "unknown";
+  return ` [${(e as { name?: string })?.name ?? "no-mediaDevices"} · permission: ${permission} · ${browser}${inApp ? " · in-app" : ""}]`;
+}
+
 /** Ask for mic permission now (shows the browser prompt). Releases the mic right away. */
 export async function checkMic(): Promise<MicCheck> {
+  const inApp = isInAppBrowser(navigator.userAgent);
   if (!navigator.mediaDevices?.getUserMedia)
     return {
       ok: false,
-      message: "This browser can't use the microphone. In-app browsers (WhatsApp, Instagram, X) block it: open the link in Chrome or Safari.",
+      message: (inApp
+        ? micErrorMessage(null, { inApp })
+        : "This browser can't use the microphone. Open the link in Chrome or Safari.") + diagnostic(null, "n/a", inApp),
     };
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());
     return { ok: true };
   } catch (e) {
-    return { ok: false, message: micErrorMessage(e) };
+    const permission = await permissionState();
+    return { ok: false, message: micErrorMessage(e, { permission, inApp }) + diagnostic(e, permission, inApp) };
   }
 }
 
