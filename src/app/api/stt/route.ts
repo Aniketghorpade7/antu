@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
 import { cleanWord } from "@/lib/akshara";
 import { getProviders, LANGUAGE_CODE } from "@/lib/providers";
+import { guardRequest, LIMITS } from "@/lib/server/guard";
 
 /**
  * Transcribe one sung (or spoken) line. Returns the words the game needs: the first word
  * (start letter), the last word (next letter) and the first three words (repeat check).
  * The full text is returned only so the room can see "what we heard"; it is never stored.
  */
+const MAX_BYTES = 1_500_000; // 20 s of phone audio is a few hundred KB
+
 export async function POST(req: Request) {
+  const refused = guardRequest(req, LIMITS.stt);
+  if (refused) return refused;
   const form = await req.formData();
   const audio = form.get("audio");
   if (!(audio instanceof Blob) || audio.size === 0) return NextResponse.json({ error: "no audio" }, { status: 400 });
-  if (audio.size > 3_000_000) return NextResponse.json({ error: "audio too large" }, { status: 413 });
+  if (audio.size > MAX_BYTES) return NextResponse.json({ error: "audio too large" }, { status: 413 });
   const { stt, names } = getProviders();
   try {
     const t0 = Date.now();

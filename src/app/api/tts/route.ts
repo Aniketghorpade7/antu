@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { getProviders, LANGUAGE_CODE } from "@/lib/providers";
+import { guardRequest, LIMITS } from "@/lib/server/guard";
+
+const MAX_CHARS = 300; // Antu's lines are < 160 chars (tested); leaves room for LLM reactions
 
 export async function POST(req: Request) {
-  const { text } = (await req.json()) as { text?: string };
-  if (!text || text.length > 500) return NextResponse.json({ error: "text required (≤500 chars)" }, { status: 400 });
+  const refused = guardRequest(req, LIMITS.tts);
+  if (refused) return refused;
+  const { text } = (await req.json().catch(() => ({}))) as { text?: string };
+  if (!text || typeof text !== "string" || text.length > MAX_CHARS)
+    return NextResponse.json({ error: `text required (≤${MAX_CHARS} chars)` }, { status: 400 });
   try {
     const { audio, mime } = await getProviders().tts.synthesize(text, { languageCode: LANGUAGE_CODE });
     return new Response(Buffer.from(audio), { headers: { "content-type": mime, "cache-control": "no-store" } });
