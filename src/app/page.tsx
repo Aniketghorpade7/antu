@@ -25,6 +25,12 @@ const TEAM_COLORS = [
 const OVERRULE_SECONDS = 3;
 const METER_COLORS = ["#D4537E", "#D85A30", "#EF9F27", "#1D9E75", "#378ADD", "#534AB7", "#D4537E"];
 
+/** Short form of what was sung (first and last few words), shown for a moment and never stored. */
+function sungSnippet(heard: string): string {
+  const w = heard.replace(/[।,.!?]/g, " ").split(/\s+/).filter(Boolean);
+  return w.length <= 7 ? w.join(" ") : `${w.slice(0, 3).join(" ")} … ${w.slice(-3).join(" ")}`;
+}
+
 const VERDICT_LABEL: Record<SongVerdict, string> = {
   ok: "✓",
   "wrong-start": "✗ wrong letter",
@@ -218,19 +224,29 @@ export default function TeamMode() {
     return (
       <main className="setup">
         <header className="topbar">
-          <span className="brand">♪ Antu · अंतु</span>
+          <span className="brand serif">
+            Antu <i>अंतु</i>
+          </span>
         </header>
         <section className="setup-card">
-          <h1>Antakshari night, hosted by Antu</h1>
-          <p className="muted">Teams sing, Antu listens, judges the last letter and keeps score. Just sing, no buttons needed.</p>
-          <h3>Teams</h3>
+          <span className="lbl">Your AI Antakshari host</span>
+          <h1 className="serif">
+            Antakshari night, <i>hosted by Antu</i>
+          </h1>
+          <p className="hint">Teams sing, Antu listens, judges the last letter and keeps score. Just sing, no buttons needed.</p>
+          <div className="checks">
+            <span>Hands-free</span>
+            <span>2–4 teams</span>
+            <span>Hindi voice host</span>
+          </div>
+          <h3 className="serif">Teams</h3>
           {names.map((n, i) => (
             <div className="team-input" key={i}>
               <span className="dot" style={{ background: TEAM_COLORS[i].solid }} />
               <input value={n} placeholder={`Team ${i + 1}${i >= 2 ? " (optional)" : ""}`} onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
             </div>
           ))}
-          <h3>Rounds</h3>
+          <h3 className="serif">Rounds</h3>
           <div className="pills">
             {[3, 5, 7].map((r) => (
               <button key={r} className={r === rounds ? "pill on" : "pill"} onClick={() => setRounds(r)}>
@@ -242,7 +258,7 @@ export default function TeamMode() {
             Start Antakshari 🎤
           </button>
           {error && <p className="bad">{error}</p>}
-          <p className="muted small">
+          <p className="hint small">
             One shared screen. Antu never takes sides; the host can always overrule her. Prefer words? Try the <a href="/duel">word round</a>.
           </p>
         </section>
@@ -263,7 +279,9 @@ export default function TeamMode() {
   return (
     <main className="game">
       <header className="topbar">
-        <span className="brand">♪ Antu · अंतु</span>
+        <span className="brand serif">
+          Antu <i>अंतु</i>
+        </span>
         <span className="round">
           Round {Math.min(game.round, game.rounds)} / {game.rounds}
         </span>
@@ -286,19 +304,31 @@ export default function TeamMode() {
           {phase === "over" ? (
             <div className="winner">
               <div className="trophy">🏆</div>
-              <h2>{winners(game).map((w) => w.name).join(" & ")}</h2>
+              <span className="lbl">Tonight&apos;s winner</span>
+              <h2 className="serif">
+                <i>{winners(game).map((w) => w.name).join(" & ")}</i>
+              </h2>
               <button className="cta" onClick={() => setPhase("setup")}>
                 Play again
               </button>
             </div>
           ) : (
             <>
-              <div className="now" style={{ color: color.dark }}>
+              <span className="lbl">{showingResult ? "Just sang" : "Now singing"}</span>
+              <h2 className="team-title serif">
                 <span className="dot" style={{ background: color.solid }} />
-                <strong>{team.name}</strong> {showingResult ? "sang" : "sings now"}
-              </div>
-              <div className="ring" style={{ background: `conic-gradient(#1D9E75 ${ringPct}%, #F4C0D1 0)` }}>
-                <div className="tile">{game.keys.length ? game.keys.join(" / ") : "★"}</div>
+                Team <i>{team.name}</i>
+              </h2>
+              <div className="orbit">
+                <span className="o1" />
+                <span className="o2" />
+                <span className="arc" style={{ background: `conic-gradient(var(--raspberry) ${ringPct}%, var(--cream-line) 0)` }} />
+                <span className="hole" />
+                <div className="tile">
+                  <span className="lbl">{game.keys.length > 1 ? "Letters" : "Letter"}</span>
+                  <span className="glyph">{game.keys.length ? game.keys.join(" / ") : "★"}</span>
+                </div>
+                {phase === "listening" && <span className="clock-pill">{Math.ceil(clock.left)}s</span>}
               </div>
 
               <div className="state">
@@ -311,10 +341,8 @@ export default function TeamMode() {
                         <span key={i} style={{ background: c, height: `${8 + level * (24 + ((i * 7) % 12))}px` }} />
                       ))}
                     </div>
-                    <p className="big">{clock.singing ? "Listening…" : "Listening. Sing now!"}</p>
-                    <p className="hint">
-                      {clock.singing ? "Stops by itself when you finish" : "Start singing any time"} · {Math.ceil(clock.left)}s
-                    </p>
+                    <p className="big serif">{clock.singing ? <>Listening<i>…</i></> : <>Listening, <i>sing now</i></>}</p>
+                    <p className="hint">{clock.singing ? "Stops by itself when you finish" : "Start singing any time"}</p>
                     <button className="ghost" onClick={() => listenRef.current?.stop()}>
                       Done singing
                     </button>
@@ -323,12 +351,14 @@ export default function TeamMode() {
 
                 {phase === "thinking" && (
                   <>
-                    <p className="big">👂 Antu सुन रही है…</p>
+                    <p className="big serif">
+                      Antu <i>सुन रही है…</i>
+                    </p>
                     <p className="hint">Finding the song and the last letter</p>
                   </>
                 )}
 
-                {phase === "result" && last && <ResultCard verdict={last.verdict} teamName={game.teams[last.team].name} next={game.keys} song={lastSong} overruled={!!last.overruled} />}
+                {phase === "result" && last && <ResultCard verdict={last.verdict} teamName={game.teams[last.team].name} next={game.keys} song={lastSong} overruled={!!last.overruled} heard={heard} />}
                 {phase === "result" && overruleLeft > 0 && (
                   <button className="ghost" onClick={doOverrule}>
                     ⚖️ Overrule ({overruleLeft}s)
@@ -341,6 +371,13 @@ export default function TeamMode() {
                       <>
                         <strong>⚠️ Heard a song starting with “{draft.firstWord || "…"}”</strong>
                         <p className="small">That doesn&apos;t start with {letterText(game.keys)}. Your call:</p>
+                        {heard && (
+                          <div className="sang">
+                            <span className="lbl">You sang</span>
+                            <br />
+                            {sungSnippet(heard)}
+                          </div>
+                        )}
                       </>
                     )}
                     {(editing || phase === "typing") && (
@@ -376,7 +413,7 @@ export default function TeamMode() {
         </section>
 
         <aside className="side">
-          <h3>🏆 Scoreboard</h3>
+          <span className="lbl">Scoreboard</span>
           {game.teams.map((t, i) => {
             const c = TEAM_COLORS[i % TEAM_COLORS.length];
             const on = i === ti && phase !== "over";
@@ -390,7 +427,9 @@ export default function TeamMode() {
               </div>
             );
           })}
-          <h3>🎶 Songs so far</h3>
+          <span className="lbl" style={{ marginTop: 18 }}>
+            Songs so far
+          </span>
           {played.length === 0 && <p className="hint">The playlist fills up as teams sing.</p>}
           <ul className="playlist">
             {played.map((h, i) => {
@@ -400,9 +439,13 @@ export default function TeamMode() {
                 <li key={i}>
                   <span className="dot" style={{ background: c.solid }} />
                   <span>
-                    <strong>{h.line!.title ?? `“${h.line!.firstWord} …”`}</strong> <span className="hint">{VERDICT_LABEL[h.verdict]}</span>
+                    <span className="serif">{h.line!.title ?? `“${h.line!.firstWord} …”`}</span> <span className="hint">{VERDICT_LABEL[h.verdict]}</span>
                     <br />
-                    <span className="hint">{meta ? `${meta} · ` : ""}{game.teams[h.team].name}</span>
+                    <span className="hint small">
+                      {meta || (h.line!.title ? "" : "not recognised")}
+                      {" · "}
+                      {game.teams[h.team].name}
+                    </span>
                   </span>
                 </li>
               );
@@ -423,7 +466,21 @@ export default function TeamMode() {
   );
 }
 
-function ResultCard({ verdict, teamName, next, song, overruled }: { verdict: SongVerdict; teamName: string; next: string[]; song: SungLine | null; overruled: boolean }) {
+function ResultCard({
+  verdict,
+  teamName,
+  next,
+  song,
+  overruled,
+  heard,
+}: {
+  verdict: SongVerdict;
+  teamName: string;
+  next: string[];
+  song: SungLine | null;
+  overruled: boolean;
+  heard: string;
+}) {
   if (verdict !== "ok")
     return (
       <div className="card miss">
@@ -434,17 +491,26 @@ function ResultCard({ verdict, teamName, next, song, overruled }: { verdict: Son
   return (
     <div className="card ok">
       <div className="ok-head">
-        <strong>✓ सही! {teamName} +1</strong>
+        <span>
+          <span className="check">✓</span>सही! {teamName} +1
+        </span>
         <span className="next">next: {next.join(" / ")}</span>
       </div>
       {song?.title && (
         <div className="song">
           <span className="disc">💿</span>
           <span>
-            <strong>{song.title}</strong>
+            <span className="title serif">{song.title}</span>
             <br />
             <span className="small">{[song.film, song.year].filter(Boolean).join(" · ") || "Antu's guess"}</span>
           </span>
+        </div>
+      )}
+      {heard && (
+        <div className="sang">
+          <span className="lbl">You sang</span>
+          <br />
+          {sungSnippet(heard)}
         </div>
       )}
       {overruled && <p className="small">Host&apos;s call</p>}
