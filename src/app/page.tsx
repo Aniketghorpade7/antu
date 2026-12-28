@@ -8,7 +8,8 @@
  * Layout: one column on phones; stage + scoreboard/playlist sidebar from 900 px up.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictFacts, verdictLine, welcome } from "@/lib/game/antuLines";
+import { linesFor } from "@/lib/game/antuLines";
+import { LANGS, type Lang } from "@/lib/game/language";
 import { judgeLine, newTeamGame, overrule, playTurn, winners, type SongVerdict, type SungLine, type TeamGame } from "@/lib/game/team";
 import { checkMic, getAudioContext, recordingName, speak, unlockAudio } from "@/lib/client/media";
 import { DEFAULT_VAD, listenOnce, type Listening } from "@/lib/client/listen";
@@ -44,6 +45,16 @@ const VERDICT_LABEL: Record<SongVerdict, string> = {
 export default function TeamMode() {
   const [names, setNames] = useState(["Jhankaar", "Filmy", "", ""]);
   const [rounds, setRounds] = useState(5);
+  const [lang, setLangState] = useState<Lang>("hi");
+  const langRef = useRef<Lang>("hi"); // read inside async turn flow
+  const setLang = (l: Lang) => {
+    langRef.current = l;
+    setLangState(l);
+  };
+  const T = () => linesFor(langRef.current); // Antu's lines in the game's language
+  useEffect(() => {
+    document.documentElement.lang = lang; // screen readers and fonts follow the game language
+  }, [lang]);
   const [game, setGame] = useState<TeamGame | null>(null);
   const [phase, setPhase] = useState<Phase>("setup");
   const [antuSays, setAntuSays] = useState("");
@@ -82,7 +93,7 @@ export default function TeamMode() {
 
   const say = useCallback(async (text: string) => {
     setAntuSays(text);
-    await speak(text);
+    await speak(text, langRef.current);
   }, []);
 
   // ---------- turn flow ----------
@@ -95,11 +106,11 @@ export default function TeamMode() {
     if (g.over) {
       playCue("fanfare");
       await sleep(cueLength("fanfare"));
-      await say(finale(winners(g)));
+      await say(T().finale(winners(g)));
       setPhase("over");
       return;
     }
-    await say(announceTurn(g.teams[g.turn].name, g.keys));
+    await say(T().announceTurn(g.teams[g.turn].name, g.keys));
     if (!micRef.current) {
       setPhase("typing");
       return;
@@ -133,6 +144,7 @@ export default function TeamMode() {
     try {
       const form = new FormData();
       form.append("audio", blob, recordingName(mime));
+      form.append("lang", langRef.current);
       const res = await fetch("/api/stt", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -145,7 +157,7 @@ export default function TeamMode() {
       const v = judgeLine(g, line);
       if (v === "ok" || v === "repeat") return finishTurn(line);
       setPhase("check");
-      void say(unsureLine(g.teams[g.turn].name));
+      void say(T().unsureLine(g.teams[g.turn].name));
     } catch (e) {
       setError(`Couldn't hear that clearly (${(e as Error).message}). Type the first and last word.`);
       setEditing(true);
@@ -180,7 +192,7 @@ export default function TeamMode() {
     const keys = verdict === "ok" ? next.keys : keysBefore;
     const title = verdict === "ok" || verdict === "repeat" ? line?.title : undefined;
     const reaction = await fetchReaction(verdict, team, title, next);
-    const words = reaction ? `${reaction} ${verdictFacts(verdict, team, keys)}` : verdictLine(verdict, team, keys, Math.random, verdict === "ok" ? line?.title : undefined);
+    const words = reaction ? `${reaction} ${T().verdictFacts(verdict, team, keys)}` : T().verdictLine(verdict, team, keys, Math.random, verdict === "ok" ? line?.title : undefined);
     await say(words);
     if (line) {
       // Overrule window: the host can flip Antu's call before the next turn starts.
@@ -209,7 +221,7 @@ export default function TeamMode() {
     try {
       const res = await fetch("/api/react", {
         method: "POST",
-        body: JSON.stringify({ verdict, team, songTitle, scores: g.teams, round: Math.min(g.round, g.rounds), rounds: g.rounds, recent: recentRef.current }),
+        body: JSON.stringify({ verdict, team, songTitle, scores: g.teams, round: Math.min(g.round, g.rounds), rounds: g.rounds, recent: recentRef.current, lang: langRef.current }),
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) return null;
@@ -230,7 +242,7 @@ export default function TeamMode() {
     const close = advanceRef.current;
     advanceRef.current = null;
     setOverruleLeft(0);
-    await say(overruleLine(ok) + (ok ? ` अगला अक्षर ${letterText(flipped.keys)}।` : ""));
+    await say(T().overruleLine(ok) + (ok ? ` ${T().nextLetter(flipped.keys)}` : ""));
     close?.(); // resume the turn flow after Antu has spoken
   }
 
@@ -243,7 +255,7 @@ export default function TeamMode() {
       setMicNote(mic.ok ? "" : `${mic.message} Until then, type the first and last word of each song.`);
       setG(g);
       setPhase("speaking");
-      await say(welcome(g.teams));
+      await say(T().welcome(g.teams));
       await startTurn(g);
     } catch (e) {
       setError((e as Error).message);
@@ -284,7 +296,7 @@ export default function TeamMode() {
           <div className="checks">
             <span>Hands-free</span>
             <span>2–4 teams</span>
-            <span>Hindi voice host</span>
+            <span>Hindi or Marathi host</span>
           </div>
           <h3 className="serif">Teams</h3>
           {names.map((n, i) => (
@@ -293,6 +305,14 @@ export default function TeamMode() {
               <input value={n} placeholder={`Team ${i + 1}${i >= 2 ? " (optional)" : ""}`} onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
             </div>
           ))}
+          <h3 className="serif">Antu speaks</h3>
+          <div className="pills">
+            {(Object.keys(LANGS) as Lang[]).map((l) => (
+              <button key={l} className={l === lang ? "pill on" : "pill"} onClick={() => setLang(l)} aria-pressed={l === lang} lang={l}>
+                {LANGS[l].native}
+              </button>
+            ))}
+          </div>
           <h3 className="serif">Rounds</h3>
           <div className="pills">
             {[3, 5, 7].map((r) => (
@@ -404,7 +424,7 @@ export default function TeamMode() {
                 {phase === "thinking" && (
                   <>
                     <p className="big serif">
-                      Antu <i>सुन रही है…</i>
+                      Antu <i>is checking…</i>
                     </p>
                     <p className="hint">Finding the song and the last letter</p>
                   </>
@@ -422,7 +442,7 @@ export default function TeamMode() {
                     {phase === "check" && !editing && (
                       <>
                         <strong>⚠️ Heard a song starting with “{draft.firstWord || "…"}”</strong>
-                        <p className="small">That doesn&apos;t start with {letterText(game.keys)}. Your call:</p>
+                        <p className="small">That doesn&apos;t start with {T().letterText(game.keys)}. Your call:</p>
                         {heard && (
                           <div className="sang">
                             <span className="lbl">You sang</span>
@@ -544,7 +564,7 @@ function ResultCard({
     <div className="card ok">
       <div className="ok-head">
         <span>
-          <span className="check">✓</span>सही! {teamName} +1
+          <span className="check">✓</span>Correct! {teamName} +1
         </span>
         <span className="next">next: {next.join(" / ")}</span>
       </div>

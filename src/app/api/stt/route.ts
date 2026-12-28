@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cleanWord } from "@/lib/akshara";
-import { getProviders, LANGUAGE_CODE } from "@/lib/providers";
+import { LANGS, parseLang } from "@/lib/game/language";
+import { getProviders } from "@/lib/providers";
 import { guardRequest, LIMITS } from "@/lib/server/guard";
 
 /**
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   const { stt, names } = getProviders();
   try {
     const t0 = Date.now();
-    const { text } = await stt.transcribe(audio, { languageCode: LANGUAGE_CODE });
+    const { text } = await stt.transcribe(audio, { languageCode: LANGS[parseLang(form.get("lang"))].code });
     const words = text.split(/\s+/).map(cleanWord).filter(Boolean);
     return NextResponse.json({
       heard: text,

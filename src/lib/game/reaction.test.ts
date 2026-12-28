@@ -70,3 +70,22 @@ describe("generateReaction", () => {
     expect(await generateReaction(slow, ctx, 50)).toBeNull();
   });
 });
+
+describe("Marathi reactions", () => {
+  const mrCtx: ReactionContext = { ...ctx, lang: "mr", songTitle: "Zingaat" };
+  it("the prompt asks for Marathi", () => {
+    expect(JSON.stringify(reactionPrompt(mrCtx))).toContain("मराठी");
+  });
+  it("keeps a Marathi line, drops a Hindi one", () => {
+    expect(cleanReaction("वा, टीम Filmy, काय जबरदस्त गाणं गायलंत!", ["Filmy"], "mr")).toBe("वा, टीम Filmy, काय जबरदस्त गाणं गायलंत!");
+    expect(cleanReaction("वाह टीम Filmy, क्या गज़ब गाया है!", ["Filmy"], "mr")).toBeNull();
+  });
+  it("applies the same rules in Marathi: feminine, no points, no turns, no assumptions", () => {
+    expect(cleanReaction("मी तर खूप खूश झालो!", [], "mr")).toBeNull();
+    expect(cleanReaction("मी तर खूप खूश झाले!", [], "mr")).toBe("मी तर खूप खूश झाले!");
+    expect(cleanReaction("तुम्हाला एक गुण मिळाला!", [], "mr")).toBeNull();
+    expect(cleanReaction("आता पुढची पाळी तुमची!", [], "mr")).toBeNull();
+    expect(cleanReaction("वा ताई, काय गायलंत!", [], "mr")).toBeNull();
+    expect(cleanReaction("हे गाणं मी पण गायलं आहे!", [], "mr")).toBeNull();
+  });
+});

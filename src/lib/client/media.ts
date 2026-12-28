@@ -28,9 +28,9 @@ export function unlockAudio() {
   voice.play().catch(() => {});
 }
 
-export async function speak(text: string): Promise<void> {
+export async function speak(text: string, lang: "hi" | "mr" = "hi"): Promise<void> {
   try {
-    const res = await fetch("/api/tts", { method: "POST", body: JSON.stringify({ text }) });
+    const res = await fetch("/api/tts", { method: "POST", body: JSON.stringify({ text, lang }) });
     if (!res.ok) return;
     const url = URL.createObjectURL(await res.blob());
     voice ??= new Audio();

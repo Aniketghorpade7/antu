@@ -18,7 +18,7 @@ export interface SongGuess {
 
 export const MIN_CONFIDENCE = 0.6;
 
-const SYSTEM = `You identify Indian film and popular songs from a short, possibly misheard transcript of someone singing (speech-to-text output, Devanagari, may have errors).
+const SYSTEM = `You identify Indian film and popular songs (Hindi, Marathi and other Indian languages) from a short, possibly misheard transcript of someone singing (speech-to-text output, Devanagari, may have errors).
 Reply with JSON only: {"title": "<song title in common romanised form>", "film": "<film or album, or null>", "year": <4-digit year or null>, "confidence": <0..1>}.
 If you are not reasonably sure, reply {"title": null, "confidence": 0}. Never include lyrics in your reply.`;
 

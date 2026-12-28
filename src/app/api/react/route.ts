@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseLang } from "@/lib/game/language";
 import { generateReaction, type ReactionContext } from "@/lib/game/reaction";
 import type { SongVerdict } from "@/lib/game/team";
 import { getProviders } from "@/lib/providers";
@@ -7,7 +8,7 @@ import { guardRequest, LIMITS } from "@/lib/server/guard";
 const VERDICTS: SongVerdict[] = ["ok", "wrong-start", "repeat", "timeout", "no-line"];
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-/** One short, checked Hindi reaction from Antu, or null (the client then uses her fixed line). */
+/** One short, checked Hindi or Marathi reaction from Antu, or null (the client then uses her fixed line). */
 export async function POST(req: Request) {
   const refused = guardRequest(req, LIMITS.chat);
   if (refused) return refused;
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
     scores: scores.length ? scores : [{ name: team, score: 0 }],
     round: Math.max(1, Number(b.round) || 1),
     rounds: Math.max(1, Number(b.rounds) || 1),
+    lang: parseLang(b.lang),
     recent: Array.isArray(b.recent) ? b.recent.slice(-3).map((r) => str(r, 100)).filter(Boolean) : [],
   };
   return NextResponse.json({ reaction: await generateReaction(getProviders().chat, ctx, 2500) });

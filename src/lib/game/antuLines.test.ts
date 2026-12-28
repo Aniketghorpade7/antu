@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictFacts, verdictLine, welcome } from "./antuLines";
 import type { SongVerdict } from "./team";
-import { MASCULINE_FIRST_PERSON } from "./voice";
+import { MASCULINE_FIRST_PERSON, MASCULINE_FIRST_PERSON_MR, wrongLanguage } from "./voice";
+import { linesFor } from "./antuLines";
 
 const teams = [{ name: "Jhankaar", score: 2 }, { name: "Filmy", score: 1 }];
 
@@ -42,5 +43,38 @@ describe("Antu's lines", () => {
   });
   it("stay short enough for snappy TTS (< 160 chars)", () => {
     for (const l of allLines()) expect(l.length, l).toBeLessThan(160);
+  });
+});
+
+describe("Antu's Marathi lines", () => {
+  const mr = linesFor("mr");
+  const all = () => {
+    const verdicts: SongVerdict[] = ["ok", "wrong-start", "repeat", "timeout", "no-line"];
+    const out = [mr.welcome(teams), mr.finale([teams[0]]), mr.finale(teams), mr.overruleLine(true), mr.overruleLine(false), mr.nextLetter(["म"])];
+    for (let i = 0; i < 3; i++) {
+      const rng = () => i / 3;
+      out.push(mr.announceTurn("Filmy", ["म"], rng), mr.unsureLine("Filmy"), mr.verdictLine("ok", "Filmy", ["न"], rng, "Zingaat"));
+      for (const v of verdicts) out.push(mr.verdictLine(v, "Filmy", ["ए", "य"], rng), mr.verdictFacts(v, "Filmy", ["ए", "य"]));
+    }
+    return out;
+  };
+  it("are feminine where Antu speaks of herself", () => {
+    for (const l of all()) expect(l, l).not.toMatch(MASCULINE_FIRST_PERSON_MR);
+    expect(mr.verdictLine("no-line", "A", ["म"])).toContain("शकले");
+  });
+  it("are Marathi, not Hindi (and the Hindi lines are not Marathi)", () => {
+    for (const l of all()) expect(wrongLanguage(l, "mr"), l).toBe(false);
+    for (const l of allLines()) expect(wrongLanguage(l, "hi"), l).toBe(false);
+  });
+  it("announce every allowed letter, and the facts are plain", () => {
+    expect(mr.letterText(["ए", "य"])).toBe("'ए' किंवा 'य'");
+    expect(mr.verdictFacts("ok", "Filmy", ["न"])).toBe("गुण Filmy यांना. पुढचं अक्षर 'न'.");
+    for (const v of ["timeout", "no-line", "wrong-start", "repeat"] as const) expect(mr.verdictFacts(v, "A", ["म"])).toContain("गुण नाही");
+  });
+  it("stay short enough for snappy TTS", () => {
+    for (const l of all()) expect(l.length, l).toBeLessThan(160);
+  });
+  it("Hindi is still the default set", () => {
+    expect(linesFor("hi").verdictFacts("ok", "Filmy", ["न"])).toBe(verdictFacts("ok", "Filmy", ["न"]));
   });
 });

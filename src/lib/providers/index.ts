@@ -75,4 +75,3 @@ export function getProviders(env: NodeJS.ProcessEnv = process.env): Providers {
   return { stt, tts, chat, song, names: { stt: sttName, tts: ttsName, chat: chatName, song: chatName === "openai-compat" ? songModels.join("+") : "mock" } };
 }
 
-export const LANGUAGE_CODE = process.env.GAME_LANGUAGE_CODE ?? "hi-IN";

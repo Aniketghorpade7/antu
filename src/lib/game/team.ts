@@ -59,7 +59,7 @@ export function newTeamGame(names: string[], rounds = 7, firstLetter?: string): 
 }
 
 /** Endings almost no song starts with: fall back to the akshara before them. */
-const HARD_ENDINGS = new Set(["ण", "ङ", "ञ", "ऋ", "ॠ", "ऌ"]);
+const HARD_ENDINGS = new Set(["ण", "ङ", "ञ", "ळ", "ऋ", "ॠ", "ऌ"]); // ळ: Marathi, starts no word
 
 export function nextKeysFor(lastWord: string): string[] {
   let aksharas = segmentAksharas(lastWord);

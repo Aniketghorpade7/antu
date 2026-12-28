@@ -114,6 +114,10 @@ describe("overrule (host has the final say)", () => {
 });
 
 describe("nextKeysFor: hard endings fall back to the previous akshara", () => {
+  it("ळ (Marathi) starts no word either: वेळ → व, and गाणं → ग", () => {
+    expect(nextKeysFor("वेळ")).toEqual(["व"]);
+    expect(nextKeysFor("गाणं")).toEqual(["ग"]);
+  });
   it("ण has almost no songs, so use the akshara before it", () => {
     expect(nextKeysFor("दर्पण")).toEqual(["प"]);
   });
