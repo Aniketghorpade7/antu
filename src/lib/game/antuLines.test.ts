@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictLine, welcome } from "./antuLines";
+import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictFacts, verdictLine, welcome } from "./antuLines";
 import type { SongVerdict } from "./team";
+import { MASCULINE_FIRST_PERSON } from "./voice";
 
 const teams = [{ name: "Jhankaar", score: 2 }, { name: "Filmy", score: 1 }];
-// Note: JS \b does not work on Devanagari, so word edges are explicit (letters/matras, but not the danda ।).
-const MASCULINE_FIRST_PERSON = /(मैं|मैंने)[^।!?]*(?<![\u0900-\u0963\u0966-\u097F])(रहा|गया|सकता|चुका|पाया)(?![\u0900-\u0963\u0966-\u097F])/;
 
 function allLines(): string[] {
   const verdicts: SongVerdict[] = ["ok", "wrong-start", "repeat", "timeout", "no-line"];
@@ -12,7 +11,7 @@ function allLines(): string[] {
   for (let i = 0; i < 3; i++) {
     const rng = () => i / 3;
     lines.push(announceTurn("Filmy", ["म"], rng));
-    for (const v of verdicts) lines.push(verdictLine(v, "Filmy", ["ए", "य"], rng));
+    for (const v of verdicts) lines.push(verdictLine(v, "Filmy", ["ए", "य"], rng), verdictFacts(v, "Filmy", ["ए", "य"]));
     lines.push(verdictLine("ok", "Filmy", ["न"], rng, "Mere Sapno Ki Rani"));
     lines.push(unsureLine("Filmy"));
   }
@@ -30,6 +29,12 @@ describe("Antu's lines", () => {
   });
   it("use feminine forms where Antu speaks of herself", () => {
     expect(verdictLine("no-line", "A", ["म"])).toContain("पाई");
+  });
+  it("verdict facts state the outcome plainly (used after an LLM reaction)", () => {
+    expect(verdictFacts("ok", "Filmy", ["न"])).toBe("पॉइंट Filmy का। अगला अक्षर 'न'।");
+    expect(verdictFacts("wrong-start", "Filmy", ["म"])).toContain("'म' से शुरू नहीं");
+    expect(verdictFacts("repeat", "Filmy", [])).toContain("दोहराया");
+    for (const v of ["timeout", "no-line", "wrong-start", "repeat"] as const) expect(verdictFacts(v, "A", ["म"])).toContain("पॉइंट नहीं");
   });
   it("announce every allowed letter", () => {
     expect(letterText(["ए", "य"])).toBe("'ए' या 'य'");

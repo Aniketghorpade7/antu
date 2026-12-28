@@ -124,3 +124,8 @@ main.game button.primary { background: var(--mint); color:#fff; border-color: va
 }
 
 main.game input, main.setup input, main.game button, main.setup button { font-family: inherit; }
+
+/* sound-effects toggle */
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.mute { border: 1px solid var(--cream-line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 15px; line-height: 1; cursor: pointer; }
+.mute:focus-visible { outline: 2px solid var(--raspberry); outline-offset: 2px; }

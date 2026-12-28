@@ -2,7 +2,7 @@
  * Antu's fixed lines (templated, no LLM): announcements and verdicts.
  * Antu is a woman: first-person verbs are always feminine (रही, गई, सकती). Tested.
  * Neutral host: lines name the team and the fact, never favour a side.
- * Day-3 work adds LLM-written reactions on top; these stay as the fast, reliable baseline.
+ * LLM reactions (reaction.ts) may replace the opening of a verdict; these stay as the fallback.
  */
 import type { SongVerdict, Team } from "./team";
 
@@ -37,6 +37,25 @@ export function verdictLine(verdict: SongVerdict, team: string, nextKeys: string
       return `समय ख़त्म, ${team}! कोई बात नहीं, अगली बार।`;
     case "no-line":
       return `${team}, मैं ठीक से सुन नहीं पाई। इस बार पॉइंट नहीं।`;
+  }
+}
+
+/**
+ * The plain outcome, spoken after an LLM reaction. The LLM adds flavour only; points,
+ * letters and verdicts always come from here, so Antu can never announce a wrong fact.
+ */
+export function verdictFacts(verdict: SongVerdict, team: string, keys: string[]): string {
+  switch (verdict) {
+    case "ok":
+      return `पॉइंट ${team} का। अगला अक्षर ${letterText(keys)}।`;
+    case "wrong-start":
+      return `ये गाना ${letterText(keys)} से शुरू नहीं हुआ, इस बार पॉइंट नहीं।`;
+    case "repeat":
+      return "दोहराया! ये गाना आज पहले गाया जा चुका है, इस बार पॉइंट नहीं।";
+    case "timeout":
+      return "समय ख़त्म, इस बार पॉइंट नहीं।";
+    case "no-line":
+      return "मैं ठीक से सुन नहीं पाई, इस बार पॉइंट नहीं।";
   }
 }
 

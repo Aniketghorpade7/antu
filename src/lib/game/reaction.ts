@@ -1,0 +1,89 @@
+/**
+ * Antu's live reactions: one short Hindi line written by the chat model, said before the
+ * plain verdict facts (antuLines.verdictFacts). Flavour only, so it is checked hard:
+ * feminine, Hindi, short, no letters/points/numbers (the rules own those), never "my turn".
+ * Anything that fails a check, errors or is slow returns null and the fixed line is used.
+ * Only metadata goes to the model (team, verdict, song title, scores); never what was sung.
+ */
+import type { ChatMessage, ChatModel } from "../providers/types";
+import type { SongVerdict } from "./team";
+import { MASCULINE_FIRST_PERSON } from "./voice";
+
+export interface ReactionContext {
+  verdict: SongVerdict;
+  team: string;
+  songTitle?: string;
+  scores: { name: string; score: number }[];
+  round: number;
+  rounds: number;
+  recent: string[]; // Antu's last few reactions, to keep her from repeating herself
+}
+
+export const MAX_REACTION_CHARS = 90;
+
+const SYSTEM = `तुम Antu हो: एक हँसमुख, गर्मजोशी भरी महिला होस्ट जो परिवार की अंताक्षरी चला रही है।
+तुम खुद नहीं गाती और कभी किसी टीम का पक्ष नहीं लेती। अपने लिए हमेशा स्त्रीलिंग क्रियाएँ (गई, रही, सकती)।
+सिर्फ़ एक छोटी, जोशीली हिंदी प्रतिक्रिया लिखो (5 से 12 शब्द), जैसे कोई असली एंकर स्टेज पर कहे।
+नियम: अक्षर, पॉइंट, अंक, स्कोर या अगली बारी की बात मत करो (वो अलग से बोले जाएँगे)। गलती की वजह मत गढ़ो। गाने के बोल कभी मत लिखो। अंग्रेज़ी वाक्य नहीं। उद्धरण-चिह्न नहीं।
+टीम और गाने का नाम बिल्कुल वैसे ही लिखो जैसे दिया है (अंग्रेज़ी अक्षरों में)। टीम के लोगों का लिंग, उम्र या रिश्ता (भाई, बहन, दीदी…) मत मानो; टीम को "टीम <नाम>" या "आप लोग" कहो, और उनके लिए पुल्लिंग बहुवचन क्रियाएँ (करेंगे, गा रहे हैं)।
+सिर्फ़ वो एक पंक्ति लिखो।`;
+
+const SITUATION: Record<SongVerdict, string> = {
+  ok: "टीम ने सही गाना गाया। गाने या गायकी की तारीफ़ करो; गाने का नाम दिया हो तो उसका ज़िक्र करो।",
+  "wrong-start": "टीम का गाना सही अक्षर से शुरू नहीं हुआ। हल्के, प्यार भरे अंदाज़ में हौसला दो।",
+  repeat: "टीम ने वो गाना दोहराया जो आज पहले गाया जा चुका है। मज़ाकिया अंदाज़ में टोको।",
+  timeout: "टीम समय पर गा नहीं पाई। हौसला बढ़ाओ।",
+  "no-line": "तुम टीम को ठीक से सुन नहीं पाई। विनम्रता से कहो।",
+};
+
+export function reactionPrompt(c: ReactionContext): ChatMessage[] {
+  const lead = Math.max(...c.scores.map((s) => s.score));
+  const close = c.scores.filter((s) => s.score >= lead - 1).length > 1;
+  const facts = [
+    `टीम: ${c.team}`,
+    SITUATION[c.verdict],
+    c.songTitle ? `गाना: ${c.songTitle}` : "",
+    `राउंड ${c.round} / ${c.rounds}${c.round >= c.rounds ? " (आख़िरी राउंड)" : ""}${close ? ", मुक़ाबला कांटे का है" : ""}`,
+    c.recent.length ? `ये पंक्तियाँ पहले कह चुकी हो, दोहराना मत: ${c.recent.join(" | ")}` : "",
+  ].filter(Boolean);
+  return [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: facts.join("\n") },
+  ];
+}
+
+const DEVANAGARI = /[ऀ-ॿ]/g;
+const LATIN = /[A-Za-z]/g;
+const FACT_WORDS = /अक्षर|पॉइंट|पॉइन्ट|अंक|स्कोर|[0-9०-९]|['‘’"“”]/;
+const ASSUMES_WHO = /बहन|भाई|भैया|दीदी|लड़कियों|लड़कों|लड़के|लड़कियाँ|देवियों|सज्जनों|आंटी|अंकल|बच्चों/; // never assume who is in a team
+// Antu never plays (no "my turn", no "I sang"); turn order is announced by the rules.
+const PLAYS_OR_TURNS = /बारी|मैं\s*गा(ऊँ|ऊं|ती|ऊंगी|ऊँगी)|गा\S*\s+(चुकी|रही)\s+हूँ|मैंने\s+(भी\s+)?गा/;
+// Antu's own verbs are feminine, but a team must not be addressed as women: आप … करेंगी / मुस्कुराती / रही.
+const EDGE = "(?![\u0900-\u0963\u0966-\u097F])";
+const TEAM_AS_FEMININE = new RegExp(`आप[^।!?]*(?<![\u0900-\u0963\u0966-\u097F])(\\S*(ती|ेंगी)|रही|चुकी|गईं)${EDGE}`);
+
+/** `names`: team name and song title, which may be in Latin letters without making the line English. */
+export function cleanReaction(raw: string, names: string[] = []): string | null {
+  const line = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find(Boolean)
+    ?.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
+    .trim();
+  if (!line || line.length > MAX_REACTION_CHARS) return null;
+  const hindi = line.match(DEVANAGARI)?.length ?? 0;
+  const unnamed = names.filter(Boolean).reduce((l, n) => l.split(n).join(" "), line).replace(/\bteam\b/gi, " ");
+  const latin = unnamed.match(LATIN)?.length ?? 0;
+  if (hindi < 6 || latin > hindi / 2) return null; // team names/titles in Latin are fine, English sentences are not
+  if (MASCULINE_FIRST_PERSON.test(line) || FACT_WORDS.test(line) || PLAYS_OR_TURNS.test(line) || ASSUMES_WHO.test(line) || TEAM_AS_FEMININE.test(line)) return null;
+  return line;
+}
+
+export async function generateReaction(chat: ChatModel, c: ReactionContext, timeoutMs = 2500): Promise<string | null> {
+  try {
+    const raw = await chat.complete(reactionPrompt(c), { temperature: 0.9, maxTokens: 60, signal: AbortSignal.timeout(timeoutMs) });
+    return cleanReaction(raw, [c.team, c.songTitle ?? ""]);
+  } catch {
+    return null;
+  }
+}

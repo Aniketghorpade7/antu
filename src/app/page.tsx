@@ -8,10 +8,11 @@
  * Layout: one column on phones; stage + scoreboard/playlist sidebar from 900 px up.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictLine, welcome } from "@/lib/game/antuLines";
+import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictFacts, verdictLine, welcome } from "@/lib/game/antuLines";
 import { judgeLine, newTeamGame, overrule, playTurn, winners, type SongVerdict, type SungLine, type TeamGame } from "@/lib/game/team";
 import { checkMic, getAudioContext, recordingName, speak, unlockAudio } from "@/lib/client/media";
 import { DEFAULT_VAD, listenOnce, type Listening } from "@/lib/client/listen";
+import { cueLength, isMuted, playCue, setMuted, tickDue } from "@/lib/client/sounds";
 
 type Phase = "setup" | "speaking" | "listening" | "thinking" | "result" | "check" | "typing" | "over";
 
@@ -22,6 +23,7 @@ const TEAM_COLORS = [
   { solid: "#534AB7", light: "#EEEDFE", dark: "#3C3489" },
   { solid: "#D4537E", light: "#FBEAF0", dark: "#72243E" },
 ];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const OVERRULE_SECONDS = 3;
 const METER_COLORS = ["#D4537E", "#D85A30", "#EF9F27", "#1D9E75", "#378ADD", "#534AB7", "#D4537E"];
 
@@ -59,6 +61,20 @@ export default function TeamMode() {
   const micRef = useRef<MediaStream | null>(null);
   const listenRef = useRef<Listening | null>(null);
   const advanceRef = useRef<(() => void) | null>(null);
+  const recentRef = useRef<string[]>([]); // Antu's last reactions, so she doesn't repeat herself
+  const prevLeftRef = useRef(0);
+  const [muted, setMutedState] = useState(false);
+  useEffect(() => {
+    const m = localStorage.getItem("antu-muted") === "1";
+    setMuted(m);
+    setMutedState(m);
+  }, []);
+  const toggleMute = () => {
+    const m = !isMuted();
+    setMuted(m);
+    setMutedState(m);
+    localStorage.setItem("antu-muted", m ? "1" : "0");
+  };
   const setG = (g: TeamGame) => {
     gameRef.current = g;
     setGame(g);
@@ -77,6 +93,8 @@ export default function TeamMode() {
     setDraft({ firstWord: "", lastWord: "" });
     setPhase("speaking");
     if (g.over) {
+      playCue("fanfare");
+      await sleep(cueLength("fanfare"));
       await say(finale(winners(g)));
       setPhase("over");
       return;
@@ -86,12 +104,14 @@ export default function TeamMode() {
       setPhase("typing");
       return;
     }
-    beginListening();
+    void beginListening();
   }
 
-  function beginListening() {
+  async function beginListening() {
     const stream = micRef.current;
     if (!stream) return;
+    playCue("go"); // "sing now", finished before the mic starts measuring room noise
+    await sleep(cueLength("go") + 150);
     const start = DEFAULT_VAD.startTimeoutMs / 1000;
     setClock({ left: start, total: start, singing: false });
     setPhase("listening");
@@ -156,7 +176,11 @@ export default function TeamMode() {
     }
     setG(next);
     setPhase("result");
-    const words = verdictLine(verdict, team, verdict === "ok" ? next.keys : keysBefore, Math.random, verdict === "ok" ? line?.title : undefined);
+    playCue(verdict === "ok" ? "correct" : "miss");
+    const keys = verdict === "ok" ? next.keys : keysBefore;
+    const title = verdict === "ok" || verdict === "repeat" ? line?.title : undefined;
+    const reaction = await fetchReaction(verdict, team, title, next);
+    const words = reaction ? `${reaction} ${verdictFacts(verdict, team, keys)}` : verdictLine(verdict, team, keys, Math.random, verdict === "ok" ? line?.title : undefined);
     await say(words);
     if (line) {
       // Overrule window: the host can flip Antu's call before the next turn starts.
@@ -178,6 +202,23 @@ export default function TeamMode() {
       });
     }
     await startTurn(gameRef.current!);
+  }
+
+  /** A fresh line from Antu (checked server-side); null means use her fixed line. Never waits long. */
+  async function fetchReaction(verdict: SongVerdict, team: string, songTitle: string | undefined, g: TeamGame): Promise<string | null> {
+    try {
+      const res = await fetch("/api/react", {
+        method: "POST",
+        body: JSON.stringify({ verdict, team, songTitle, scores: g.teams, round: Math.min(g.round, g.rounds), rounds: g.rounds, recent: recentRef.current }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return null;
+      const { reaction } = (await res.json()) as { reaction: string | null };
+      if (reaction) recentRef.current = [...recentRef.current, reaction].slice(-3);
+      return reaction;
+    } catch {
+      return null;
+    }
   }
 
   async function doOverrule() {
@@ -215,6 +256,12 @@ export default function TeamMode() {
     const id = setInterval(() => setClock((c) => ({ ...c, left: Math.max(0, +(c.left - 0.1).toFixed(1)) })), 100);
     return () => clearInterval(id);
   }, [phase]);
+
+  // soft ticks in the last seconds before a team starts singing (never while they sing)
+  useEffect(() => {
+    if (phase === "listening" && !clock.singing && tickDue(prevLeftRef.current, clock.left)) playCue("tick");
+    prevLeftRef.current = clock.left;
+  }, [clock.left, clock.singing, phase]);
 
   // release the mic when leaving the page
   useEffect(() => () => micRef.current?.getTracks().forEach((t) => t.stop()), []);
@@ -282,8 +329,13 @@ export default function TeamMode() {
         <span className="brand serif">
           Antu <i>अंतु</i>
         </span>
-        <span className="round">
-          Round {Math.min(game.round, game.rounds)} / {game.rounds}
+        <span className="topbar-right">
+          <button className="mute" onClick={toggleMute} aria-label={muted ? "Turn sound effects on" : "Turn sound effects off"} title={muted ? "Sound effects off" : "Sound effects on"}>
+            {muted ? "🔇" : "🔊"}
+          </button>
+          <span className="round">
+            Round {Math.min(game.round, game.rounds)} / {game.rounds}
+          </span>
         </span>
       </header>
 
