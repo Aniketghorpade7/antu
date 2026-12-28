@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announceTurn, finale, letterText, overruleLine, verdictLine, welcome } from "./antuLines";
+import { announceTurn, finale, letterText, overruleLine, unsureLine, verdictLine, welcome } from "./antuLines";
 import type { SongVerdict } from "./team";
 
 const teams = [{ name: "Jhankaar", score: 2 }, { name: "Filmy", score: 1 }];
@@ -13,6 +13,8 @@ function allLines(): string[] {
     const rng = () => i / 3;
     lines.push(announceTurn("Filmy", ["म"], rng));
     for (const v of verdicts) lines.push(verdictLine(v, "Filmy", ["ए", "य"], rng));
+    lines.push(verdictLine("ok", "Filmy", ["न"], rng, "Mere Sapno Ki Rani"));
+    lines.push(unsureLine("Filmy"));
   }
   return lines;
 }

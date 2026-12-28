@@ -21,8 +21,9 @@ export interface ChatModel {
 export interface Providers {
   stt: SpeechToText;
   tts: TextToSpeech;
-  chat: ChatModel;
-  names: { stt: string; tts: string; chat: string };
+  chat: ChatModel; // Antu's voice: reactions, banter (fast, Hindi-first)
+  song: ChatModel; // song recognition (accuracy over speed; may be a different model)
+  names: { stt: string; tts: string; chat: string; song: string };
 }
 
 export class ProviderError extends Error {

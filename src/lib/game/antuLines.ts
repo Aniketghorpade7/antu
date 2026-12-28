@@ -24,9 +24,10 @@ export function announceTurn(team: string, keys: string[], rng: () => number = M
   );
 }
 
-export function verdictLine(verdict: SongVerdict, team: string, nextKeys: string[], rng: () => number = Math.random): string {
+export function verdictLine(verdict: SongVerdict, team: string, nextKeys: string[], rng: () => number = Math.random, songTitle?: string): string {
   switch (verdict) {
     case "ok":
+      if (songTitle) return pick([`वाह ${team}! ${songTitle}, क्या गाना चुना!`, `अरे वाह, ${songTitle}! पॉइंट ${team} का।`], rng) + ` अगला अक्षर ${letterText(nextKeys)}।`;
       return pick([`वाह ${team}! मैंने सुना, एकदम सही।`, `बहुत बढ़िया, ${team}! पॉइंट आपका।`, `क्या बात है ${team}! सही गाना।`], rng) + ` अगला अक्षर ${letterText(nextKeys)}।`;
     case "wrong-start":
       return `अरे ${team}, ये गाना ${letterText(nextKeys)} से शुरू नहीं हुआ! इस बार पॉइंट नहीं।`;
@@ -37,6 +38,10 @@ export function verdictLine(verdict: SongVerdict, team: string, nextKeys: string
     case "no-line":
       return `${team}, मैं ठीक से सुन नहीं पाई। इस बार पॉइंट नहीं।`;
   }
+}
+
+export function unsureLine(team: string): string {
+  return `${team}, मुझे पक्का नहीं लगा… आप देख लीजिए।`;
 }
 
 export function overruleLine(nowAccepted: boolean): string {

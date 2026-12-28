@@ -15,6 +15,8 @@ export interface SungLine {
   lastWord: string;
   title?: string; // song title if recognised/typed; best key for repeat detection
   opening?: string; // first few sung words; fallback key for repeat detection
+  film?: string | null; // display only (song card, playlist)
+  year?: number | null; // display only
 }
 
 export type SongVerdict = "ok" | "wrong-start" | "repeat" | "timeout" | "no-line";

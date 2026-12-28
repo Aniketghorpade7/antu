@@ -52,7 +52,23 @@ export function getProviders(env: NodeJS.ProcessEnv = process.env): Providers {
         })
       : new MockChat();
 
-  return { stt, tts, chat, names: { stt: sttName, tts: ttsName, chat: chatName } };
+  // Song recognition uses its own model. Measured 2026-12-28 on 6 sung clips: sarvam-105b named a
+  // wrong film or song 5 times with high confidence; glm5.3 (Sarvam Token Factory) got 3 fully right
+  // and said "don't know" for the rest, never wrong. A wrong song card is worse than none.
+  const songModel = env.SONG_MODEL ?? "glm5.3";
+  const song =
+    chatName === "openai-compat"
+      ? new OpenAICompatChat({
+          name: "song",
+          baseUrl: env.CHAT_BASE_URL ?? `${base}/v2`,
+          apiKey: env.CHAT_API_KEY ?? key,
+          model: songModel,
+          authHeader: env.CHAT_AUTH_HEADER ?? "api-subscription-key",
+          reasoningEffort: env.SONG_REASONING_EFFORT ?? "low",
+        })
+      : new MockChat();
+
+  return { stt, tts, chat, song, names: { stt: sttName, tts: ttsName, chat: chatName, song: chatName === "openai-compat" ? songModel : "mock" } };
 }
 
 export const LANGUAGE_CODE = process.env.GAME_LANGUAGE_CODE ?? "hi-IN";

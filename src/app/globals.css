@@ -15,19 +15,78 @@ button.rec { background: var(--bad); }
 .log { list-style:none; padding:0; } .log li { padding: 6px 0; border-bottom: 1px dashed #e3d6c4; }
 .ok { color: var(--ok); } .bad { color: var(--bad); } .muted { color: var(--muted); font-size: 14px; }
 
-/* team mode */
-main.wide { max-width: 1000px; }
-.topbar { display:flex; justify-content:space-between; align-items:center; background: var(--ink); color:#fff; padding: 12px 18px; border-radius: 12px; margin-bottom: 16px; }
-.grid { display:grid; grid-template-columns: 2fr 1fr; gap: 16px; }
-@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
-.card { background:#fff; border:2px solid #e3d3bd; border-radius:16px; padding: 18px; }
-.card h2 { margin: 4px 0 12px; font-size: 32px; }
-.letter { display:inline-block; min-width: 140px; text-align:center; font-size: 96px; font-weight:700; color:#fff; background: var(--accent); border-radius: 20px; padding: 8px 24px; margin-bottom: 14px; }
-button.big { font-size: 22px; padding: 14px 22px; }
-button.ghost { background: transparent; color: var(--ink); border: 2px solid #d8c8b4; }
-.review label { display:flex; flex-direction:column; gap:4px; flex:1; font-size: 14px; color: var(--muted); }
-.score { display:flex; justify-content:space-between; padding: 10px 12px; border-radius: 10px; font-size: 20px; }
-.score.active { background: #fde8dc; }
-.antu { display:flex; gap: 12px; align-items:center; background: var(--ink); color:#fff; border-radius: 16px; padding: 14px 18px; margin: 16px 0; font-size: 20px; }
-.antu .avatar { font-size: 30px; background:#f3d9b1; border-radius: 50%; width: 52px; height: 52px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-select { font-size: 18px; padding: 6px; border-radius: 8px; }
+/* ===== Team mode: colourful, responsive (phone first, stage + sidebar from 900px) ===== */
+main.game, main.setup { max-width: 1100px; padding: 0 0 32px; background: #FBEAF0; min-height: 100vh; }
+.topbar { display:flex; justify-content:space-between; align-items:center; background:#534AB7; color:#EEEDFE; padding: 12px 18px; }
+.topbar .brand { font-weight: 700; font-size: 18px; letter-spacing: .2px; }
+.topbar .round { font-size: 14px; background:#3C3489; padding: 4px 12px; border-radius: 999px; }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align: middle; flex-shrink:0; }
+.hint { color:#72243E; font-size: 14px; margin: 0; }
+.small { font-size: 13px; }
+main.game .bad, main.setup .bad { margin: 8px 16px; }
+
+.setup-card { background:#fff; margin: 16px; padding: 20px; border-radius: 20px; }
+.setup-card h1 { font-size: 26px; color:#26215C; margin: 0 0 6px; }
+.setup-card h3 { color:#3C3489; margin: 18px 0 8px; }
+.team-input { display:flex; align-items:center; margin-bottom: 8px; }
+.pills { display:flex; gap: 8px; }
+.pill { background:#EEEDFE; color:#3C3489; border-radius: 999px; padding: 8px 18px; font-weight: 600; }
+.pill.on { background:#534AB7; color:#fff; }
+.cta { display:block; width:100%; margin: 20px 0 8px; font-size: 20px; padding: 14px; border-radius: 14px; background:#D4537E; font-weight: 700; }
+.cta:active { transform: scale(.98); }
+
+.layout { display:grid; grid-template-columns: minmax(0,1fr); }
+.stage { padding: 14px 16px; display:flex; flex-direction:column; align-items:center; gap: 12px; }
+.chips { display:flex; flex-wrap:wrap; gap: 6px; justify-content:center; width:100%; }
+.chip { font-size: 14px; padding: 6px 12px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.now { display:flex; align-items:center; font-size: 20px; gap: 2px; }
+.now strong { margin-right: 6px; font-size: 24px; }
+.ring { width: 172px; height: 172px; border-radius: 50%; display:flex; align-items:center; justify-content:center; transition: background .1s linear; }
+.tile { min-width: 124px; height: 124px; padding: 0 16px; border-radius: 30px; background:#D4537E; color:#fff; display:flex; align-items:center; justify-content:center; font-size: 68px; font-weight: 700; transform: rotate(-4deg); box-sizing: border-box; }
+.state { width: 100%; max-width: 520px; min-height: 130px; display:flex; flex-direction:column; align-items:center; gap: 8px; text-align:center; }
+.state .big { font-size: 20px; font-weight: 700; color:#4B1528; margin: 0; }
+.meter { display:flex; gap: 6px; align-items:center; height: 44px; }
+.meter span { width: 8px; border-radius: 4px; transition: height .05s linear; }
+button.ghost { background: #fff; color:#3C3489; border: 2px solid #CECBF6; font-weight: 600; }
+button.primary { background:#1D9E75; }
+
+.card { width:100%; box-sizing:border-box; border-radius: 18px; padding: 12px 14px; text-align:left; }
+.card.ok { background:#1D9E75; color:#fff; }
+.card.miss { background:#FCEBEB; color:#791F1F; text-align:center; }
+.card.warn { background:#FAEEDA; color:#633806; }
+.ok-head { display:flex; justify-content:space-between; align-items:center; gap: 8px; font-size: 17px; }
+.next { font-size: 13px; background:#085041; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.song { margin-top: 10px; background:#fff; color:#04342C; border-radius: 12px; padding: 10px 12px; display:flex; gap: 10px; align-items:center; }
+.disc { width: 40px; height: 40px; border-radius: 10px; background:#FAC775; display:flex; align-items:center; justify-content:center; font-size: 22px; flex-shrink:0; }
+.fields { display:flex; flex-direction:column; gap: 8px; margin-bottom: 8px; }
+.fields label { display:flex; flex-direction:column; gap: 4px; font-size: 13px; }
+.actions { display:flex; flex-wrap:wrap; gap: 8px; margin-top: 8px; }
+.actions button { flex: 1 1 auto; font-size: 16px; padding: 12px; }
+.winner { text-align:center; padding: 20px; }
+.winner .trophy { font-size: 72px; }
+.winner h2 { color:#26215C; font-size: 30px; margin: 8px 0 16px; }
+
+.side { display:none; background:#fff; padding: 16px; }
+.side h3 { color:#26215C; font-size: 16px; margin: 4px 0 10px; }
+.score { display:flex; justify-content:space-between; align-items:center; padding: 10px 12px; border-radius: 12px; font-size: 17px; margin-bottom: 6px; }
+.playlist { list-style:none; padding: 0; margin: 0; font-size: 14px; }
+.playlist li { display:flex; gap: 2px; padding: 6px 0; border-bottom: 1px dashed #F4C0D1; line-height: 1.4; }
+.playlist .dot { margin-top: 5px; }
+
+.antu { display:flex; gap: 12px; align-items:center; background:#3C3489; color:#EEEDFE; border-radius: 20px; padding: 12px 16px; margin: 8px 12px; font-size: 17px; }
+.antu .avatar { width: 44px; height: 44px; border-radius: 50%; background:#FAC775; color:#633806; display:flex; align-items:center; justify-content:center; font-weight: 700; flex-shrink:0; }
+
+/* Phones: sticky Antu bubble so her words stay visible while the stage scrolls */
+@media (max-width: 899px) {
+  .antu { position: sticky; bottom: 8px; }
+}
+/* Desktop / TV: stage + scoreboard and playlist sidebar; chips move into the sidebar */
+@media (min-width: 900px) {
+  main.game { margin: 16px auto; border-radius: 20px; overflow: hidden; min-height: auto; }
+  .layout { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); }
+  .side { display:block; }
+  .chips { display:none; }
+  .stage { padding: 28px; gap: 16px; }
+  .ring { width: 220px; height: 220px; }
+  .tile { min-width: 156px; height: 156px; font-size: 86px; }
+}

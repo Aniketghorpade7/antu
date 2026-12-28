@@ -7,10 +7,22 @@
  */
 
 let voice: HTMLAudioElement | null = null;
+let audioCtx: AudioContext | null = null;
+
+/** Shared AudioContext for the level meter / silence detection (created inside the Start tap). */
+export function getAudioContext(): AudioContext {
+  audioCtx ??= new AudioContext();
+  return audioCtx;
+}
 const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 /** Call inside a tap/click handler, before any await. */
 export function unlockAudio() {
+  try {
+    void getAudioContext().resume();
+  } catch {
+    /* no Web Audio: level meter and auto-stop fall back to the Done button and the timer */
+  }
   voice ??= new Audio();
   voice.src = SILENT_WAV;
   voice.play().catch(() => {});
@@ -50,7 +62,7 @@ export async function speak(text: string): Promise<void> {
   }
 }
 
-export type MicCheck = { ok: true } | { ok: false; message: string };
+export type MicCheck = { ok: true; stream: MediaStream } | { ok: false; message: string };
 
 /** In-app browsers (Android WebView, Facebook/Instagram/LinkedIn/X/WhatsApp) refuse the mic silently. */
 export function isInAppBrowser(ua: string): boolean {
@@ -86,7 +98,7 @@ function diagnostic(e: unknown, permission: string, inApp: boolean): string {
   return ` [${(e as { name?: string })?.name ?? "no-mediaDevices"} · permission: ${permission} · ${browser}${inApp ? " · in-app" : ""}]`;
 }
 
-/** Ask for mic permission now (shows the browser prompt). Releases the mic right away. */
+/** Ask for mic permission now (shows the browser prompt). Keeps the stream open for the whole game. */
 export async function checkMic(): Promise<MicCheck> {
   const inApp = isInAppBrowser(navigator.userAgent);
   if (!navigator.mediaDevices?.getUserMedia)
@@ -97,9 +109,8 @@ export async function checkMic(): Promise<MicCheck> {
         : "This browser can't use the microphone. Open the link in Chrome or Safari.") + diagnostic(null, "n/a", inApp),
     };
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach((t) => t.stop());
-    return { ok: true };
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    return { ok: true, stream };
   } catch (e) {
     const permission = await permissionState();
     return { ok: false, message: micErrorMessage(e, { permission, inApp }) + diagnostic(e, permission, inApp) };
