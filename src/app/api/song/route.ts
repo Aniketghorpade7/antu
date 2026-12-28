@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { recognizeSong } from "@/lib/game/song";
+import { recognizeSongPanel } from "@/lib/game/song";
 import { getProviders } from "@/lib/providers";
 import { guardRequest, LIMITS } from "@/lib/server/guard";
 
@@ -9,6 +9,6 @@ export async function POST(req: Request) {
   if (refused) return refused;
   const { heard } = (await req.json().catch(() => ({}))) as { heard?: string };
   if (!heard || typeof heard !== "string" || heard.length > 600) return NextResponse.json({ error: "heard text required" }, { status: 400 });
-  const song = await recognizeSong(getProviders().song, heard, 4500);
+  const song = await recognizeSongPanel(getProviders().song, heard, 4500);
   return NextResponse.json({ song });
 }

@@ -52,23 +52,27 @@ export function getProviders(env: NodeJS.ProcessEnv = process.env): Providers {
         })
       : new MockChat();
 
-  // Song recognition uses its own model. Measured 2026-12-28 on 6 sung clips: sarvam-105b named a
-  // wrong film or song 5 times with high confidence; glm5.3 (Sarvam Token Factory) got 3 fully right
-  // and said "don't know" for the rest, never wrong. A wrong song card is worse than none.
-  const songModel = env.SONG_MODEL ?? "glm5.3";
+  // Song recognition: a panel of careful models asked in parallel (Sarvam Token Factory).
+  // Measured 2026-12-28 on 8 labelled sung clips (scripts/bench-song.mts): glm5.3 + deepseek
+  // got 3/8 right with 0 wrong on two runs; glm5.3 alone varied 2-3/8; sarvam-105b (alone or as a
+  // checked fallback) named wrong songs/films 5 times. A wrong song card is worse than none.
+  const songModels = (env.SONG_MODELS ?? "glm5.3,deepseekv4.1-flash-1214").split(",").map((m) => m.trim()).filter(Boolean);
   const song =
     chatName === "openai-compat"
-      ? new OpenAICompatChat({
-          name: "song",
-          baseUrl: env.CHAT_BASE_URL ?? `${base}/v2`,
-          apiKey: env.CHAT_API_KEY ?? key,
-          model: songModel,
-          authHeader: env.CHAT_AUTH_HEADER ?? "api-subscription-key",
-          reasoningEffort: env.SONG_REASONING_EFFORT ?? "low",
-        })
-      : new MockChat();
+      ? songModels.map(
+          (model) =>
+            new OpenAICompatChat({
+              name: `song:${model}`,
+              baseUrl: env.CHAT_BASE_URL ?? `${base}/v2`,
+              apiKey: env.CHAT_API_KEY ?? key,
+              model,
+              authHeader: env.CHAT_AUTH_HEADER ?? "api-subscription-key",
+              reasoningEffort: env.SONG_REASONING_EFFORT ?? "low",
+            }),
+        )
+      : [new MockChat()];
 
-  return { stt, tts, chat, song, names: { stt: sttName, tts: ttsName, chat: chatName, song: chatName === "openai-compat" ? songModel : "mock" } };
+  return { stt, tts, chat, song, names: { stt: sttName, tts: ttsName, chat: chatName, song: chatName === "openai-compat" ? songModels.join("+") : "mock" } };
 }
 
 export const LANGUAGE_CODE = process.env.GAME_LANGUAGE_CODE ?? "hi-IN";

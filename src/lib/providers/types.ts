@@ -22,7 +22,7 @@ export interface Providers {
   stt: SpeechToText;
   tts: TextToSpeech;
   chat: ChatModel; // Antu's voice: reactions, banter (fast, Hindi-first)
-  song: ChatModel; // song recognition (accuracy over speed; may be a different model)
+  song: ChatModel[]; // song recognition panel, asked in parallel (accuracy over speed)
   names: { stt: string; tts: string; chat: string; song: string };
 }
 

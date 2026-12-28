@@ -1,0 +1,17 @@
+{
+  "glm5.3 only (current)": {
+    "right": 2,
+    "wrong": 0,
+    "unknown": 6
+  },
+  "glm5.3 ∥ deepseek, run 1": {
+    "right": 3,
+    "wrong": 0,
+    "unknown": 5
+  },
+  "glm5.3 ∥ deepseek, run 2": {
+    "right": 3,
+    "wrong": 0,
+    "unknown": 5
+  }
+}
