@@ -4,7 +4,7 @@
 
 Teams sing on one shared screen. **Antu**, a neutral AI host with a female voice, in **Hindi or Marathi**, listens, judges the ending akshara, keeps score and talks with the room the way a human anchor would. She never plays and never takes sides; humans always have the final say. Built for the Sarvam AI Year-End Hackathon (Dec 2026).
 
-**🎬 Demo video (2 min): [docs/demo.mp4](docs/demo.mp4)**, recorded live on the app: real Sarvam calls, real sung clips played in as the microphone, Antu's calls unedited.
+**🎬 Demo video (2 min): [watch in the browser](https://cdn.jsdelivr.net/gh/Aniketghorpade7/antu@d24d451/docs/demo.mp4)** (file: [docs/demo.mp4](docs/demo.mp4)), recorded live on the app: real Sarvam calls, real sung clips played in as the microphone, Antu's calls unedited.
 
 **▶ Live: https://antu-six.vercel.app** (works best in Chrome on a phone or laptop; allow the microphone)
 
