@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { checkPlay, passSecret, readPassCookie } from "./pass";
 
 /**
  * Credit protection for the routes that spend Sarvam credits (TTS, STT, chat).
@@ -73,6 +74,15 @@ export function guardRequest(req: Request, limits: Limits): NextResponse | null 
   return null;
 }
 
+/**
+ * Layer 4: the browser must hold a signed game pass from /api/game for a game started in the
+ * last 3 hours. Start is limited to 2 games per browser per day (see pass.ts).
+ */
+export function guardPlay(req: Request, now = Date.now()): NextResponse | null {
+  if (checkPlay(readPassCookie(req.headers.get("cookie")), { secret: passSecret(), now })) return null;
+  return NextResponse.json({ error: "Start a game first: tap Start Antakshari.", code: "no-pass" }, { status: 403 });
+}
+
 const num = (v: string | undefined, d: number) => (v && Number(v) > 0 ? Number(v) : d);
 const TEN_MIN = 10 * 60_000;
 const HOUR = 60 * 60_000;
@@ -81,5 +91,6 @@ const HOUR = 60 * 60_000;
 export const LIMITS = {
   tts: { perIp: new FixedWindowLimiter(num(process.env.LIMIT_TTS_PER_IP, 60), TEN_MIN), global: new FixedWindowLimiter(num(process.env.LIMIT_TTS_GLOBAL, 600), HOUR) },
   stt: { perIp: new FixedWindowLimiter(num(process.env.LIMIT_STT_PER_IP, 30), TEN_MIN), global: new FixedWindowLimiter(num(process.env.LIMIT_STT_GLOBAL, 300), HOUR) },
+  game: { perIp: new FixedWindowLimiter(num(process.env.LIMIT_GAME_PER_IP, 10), TEN_MIN), global: new FixedWindowLimiter(num(process.env.LIMIT_GAME_GLOBAL, 300), HOUR) },
   chat: { perIp: new FixedWindowLimiter(num(process.env.LIMIT_CHAT_PER_IP, 40), TEN_MIN), global: new FixedWindowLimiter(num(process.env.LIMIT_CHAT_GLOBAL, 400), HOUR) },
 } satisfies Record<string, Limits>;

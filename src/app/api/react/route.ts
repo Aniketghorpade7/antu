@@ -3,14 +3,14 @@ import { parseLang } from "@/lib/game/language";
 import { generateReaction, type ReactionContext } from "@/lib/game/reaction";
 import type { SongVerdict } from "@/lib/game/team";
 import { getProviders } from "@/lib/providers";
-import { guardRequest, LIMITS } from "@/lib/server/guard";
+import { guardPlay, guardRequest, LIMITS } from "@/lib/server/guard";
 
 const VERDICTS: SongVerdict[] = ["ok", "wrong-start", "repeat", "timeout", "no-line"];
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** One short, checked Hindi or Marathi reaction from Antu, or null (the client then uses her fixed line). */
 export async function POST(req: Request) {
-  const refused = guardRequest(req, LIMITS.chat);
+  const refused = guardRequest(req, LIMITS.chat) ?? guardPlay(req);
   if (refused) return refused;
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const verdict = b.verdict as SongVerdict;

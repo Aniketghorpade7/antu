@@ -3,7 +3,7 @@ import { applyMove, newGame, type GameState } from "@/lib/game/engine";
 import { getDictionary } from "@/lib/game/load";
 import { opponentMove } from "@/lib/game/opponent";
 import { getProviders } from "@/lib/providers";
-import { guardRequest, LIMITS } from "@/lib/server/guard";
+import { guardPlay, guardRequest, LIMITS } from "@/lib/server/guard";
 
 /**
  * Stateless (Vercel-friendly): client sends the state, server applies the player's
@@ -11,7 +11,7 @@ import { guardRequest, LIMITS } from "@/lib/server/guard";
  * client state is acceptable; the server still re-judges every word.
  */
 export async function POST(req: Request) {
-  const refused = guardRequest(req, LIMITS.chat);
+  const refused = guardRequest(req, LIMITS.chat) ?? guardPlay(req);
   if (refused) return refused;
   const body = (await req.json()) as { state?: GameState; word?: string | null };
   const dict = getDictionary();

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanWord } from "@/lib/akshara";
 import { LANGS, parseLang } from "@/lib/game/language";
 import { getProviders } from "@/lib/providers";
-import { guardRequest, LIMITS } from "@/lib/server/guard";
+import { guardPlay, guardRequest, LIMITS } from "@/lib/server/guard";
 
 /**
  * Transcribe one sung (or spoken) line. Returns the words the game needs: the first word
@@ -12,7 +12,7 @@ import { guardRequest, LIMITS } from "@/lib/server/guard";
 const MAX_BYTES = 1_500_000; // 20 s of phone audio is a few hundred KB
 
 export async function POST(req: Request) {
-  const refused = guardRequest(req, LIMITS.stt);
+  const refused = guardRequest(req, LIMITS.stt) ?? guardPlay(req);
   if (refused) return refused;
   const form = await req.formData();
   const audio = form.get("audio");

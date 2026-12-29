@@ -55,7 +55,7 @@ browser (page.tsx, hands-free)              server (Next.js route handlers, stat
  Antu's line             ──► /api/tts   ──► Bulbul → audio
 ```
 
-Every route has a same-site check, per-IP and global rate limits and size caps (`src/lib/server/guard.ts`), so the public demo can't burn the API key.
+Every route has a same-site check, per-IP and global rate limits and size caps (`src/lib/server/guard.ts`), so the public demo can't burn the API key. Credit-spending routes also need a signed, httpOnly **game pass** issued when Start is tapped: **2 games per browser per 24 h** (`GAMES_PER_DAY`), no database (`src/lib/server/pass.ts`). Visitor counts are private, via Vercel Web Analytics.
 
 - `src/lib/akshara.ts`: Devanagari akshara segmentation and the chain rule (pure, fully unit-tested).
 - `src/lib/game/engine.ts`: pure rules: judging, lives, adaptive difficulty, thinking delay.

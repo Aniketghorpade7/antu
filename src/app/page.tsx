@@ -14,6 +14,7 @@ import { judgeLine, newTeamGame, overrule, playTurn, winners, type SongVerdict, 
 import { checkMic, getAudioContext, recordingName, speak, unlockAudio } from "@/lib/client/media";
 import { DEFAULT_VAD, listenOnce, type Listening } from "@/lib/client/listen";
 import { cueLength, isMuted, playCue, setMuted, tickDue } from "@/lib/client/sounds";
+import { requestGame } from "@/lib/client/game";
 
 type Phase = "setup" | "speaking" | "listening" | "thinking" | "result" | "check" | "typing" | "over";
 
@@ -250,7 +251,13 @@ export default function TeamMode() {
     unlockAudio(); // inside the tap, before any await (mobile autoplay rules)
     try {
       const g = newTeamGame(names, rounds);
-      const mic = await checkMic();
+      // The mic request stays on the tap (mobile); the game pass is fetched alongside it.
+      const [pass, mic] = await Promise.all([requestGame(), checkMic()]);
+      if (!pass.ok) {
+        if (mic.ok) mic.stream.getTracks().forEach((t) => t.stop());
+        setError(pass.message);
+        return;
+      }
       micRef.current = mic.ok ? mic.stream : null;
       setMicNote(mic.ok ? "" : `${mic.message} Until then, type the first and last word of each song.`);
       setG(g);
@@ -326,7 +333,7 @@ export default function TeamMode() {
           </button>
           {error && <p className="bad">{error}</p>}
           <p className="hint small">
-            One shared screen. Antu never takes sides; the host can always overrule her. Prefer words? Try the <a href="/duel">word round</a>.
+            One shared screen. Antu never takes sides; the host can always overrule her. Each browser can play 2 games a day. Prefer words? Try the <a href="/duel">word round</a>.
           </p>
         </section>
       </main>

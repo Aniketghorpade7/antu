@@ -53,3 +53,16 @@ describe("guardRequest", () => {
     expect(guardRequest(req({ ...ok, "x-forwarded-for": "3.3.3.3" }), limits)?.status).toBe(429); // global cap reached
   });
 });
+
+describe("guardPlay (credit routes need a game pass)", () => {
+  it("refuses without a pass, accepts a fresh pass, refuses a stale one", async () => {
+    const { guardPlay } = await import("./guard");
+    const { startGame, passSecret, PASS_COOKIE } = await import("./pass");
+    const now = Date.now();
+    const { token } = startGame(undefined, { secret: passSecret(), now, maxGames: 2 });
+    const withCookie = (c?: string) => new Request("https://antu.test/api/tts", { method: "POST", headers: c ? { cookie: `${PASS_COOKIE}=${c}` } : {} });
+    expect(guardPlay(withCookie())?.status).toBe(403);
+    expect(guardPlay(withCookie(token), now + 60_000)).toBeNull();
+    expect(guardPlay(withCookie(token), now + 4 * 60 * 60_000)?.status).toBe(403);
+  });
+});

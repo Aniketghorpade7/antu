@@ -5,6 +5,7 @@
  * STOP recording (or submit typed text); STT latency and tap-to-correct don't count.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { requestGame } from "@/lib/client/game";
 import { endKey } from "@/lib/akshara";
 import { newGame, TURN_SECONDS, type GameState, type Verdict } from "@/lib/game/engine";
 
@@ -106,7 +107,12 @@ export default function Home() {
     }
   }
 
-  function start() {
+  async function start() {
+    const pass = await requestGame();
+    if (!pass.ok) {
+      setError(pass.message);
+      return;
+    }
     setState(newGame());
     setLine("");
     setLeft(TURN_SECONDS);
