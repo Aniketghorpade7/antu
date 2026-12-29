@@ -10,8 +10,6 @@ Teams sing on one shared screen. **Antu**, a neutral AI host with a female voice
 
 Full concept and rules: [docs/CONCEPT.md](docs/CONCEPT.md).
 
-> Team mode is the main page. The original word duel lives at `/duel` and becomes the word round.
-
 ## Languages
 
 Pick **हिंदी** or **मराठी** on the setup screen. The choice applies to the whole game:
@@ -40,7 +38,7 @@ A wrong-language check stops a Hindi line from slipping into a Marathi game (and
 ```bash
 npm install
 cp .env.example .env.local   # add SARVAM_API_KEY; leave empty to run fully on offline mocks
-npm test                     # rules engine unit tests
+npm test                     # unit tests (rules, voice checks, guard, game pass)
 npm run dev                  # http://localhost:3000 (mic needs localhost or HTTPS)
 ```
 
@@ -58,8 +56,9 @@ browser (page.tsx, hands-free)              server (Next.js route handlers, stat
 Every route has a same-site check, per-IP and global rate limits and size caps (`src/lib/server/guard.ts`), so the public demo can't burn the API key. Credit-spending routes also need a signed, httpOnly **game pass** issued when Start is tapped: **2 games per browser per 24 h** (`GAMES_PER_DAY`), no database (`src/lib/server/pass.ts`). Visitor counts are private, via Vercel Web Analytics.
 
 - `src/lib/akshara.ts`: Devanagari akshara segmentation and the chain rule (pure, fully unit-tested).
-- `src/lib/game/engine.ts`: pure rules: judging, lives, adaptive difficulty, thinking delay.
-- `src/lib/game/opponent.ts`: **the dictionary decides legality; the LLM only chooses among legal candidates** and writes the reaction. An invented word can never be played. If the LLM times out (4 s) or returns junk, a random legal word and a canned line are used.
+- `src/lib/game/team.ts`: pure team-game rules: judging a sung line, repeats, scores, rounds, the host's overrule.
+- `src/lib/game/reaction.ts`: **the LLM writes the colour, the rules write the facts.** Every reaction passes hard checks or Antu uses her fixed line (`antuLines.ts`).
+- `src/lib/game/song.ts`: which song was sung; two models in parallel, film shown only when both agree.
 - `src/lib/providers/`: the vendor seam. Game code imports only the interfaces in `types.ts`.
 
 ### Swapping keys or vendors
@@ -67,7 +66,7 @@ Every route has a same-site check, per-IP and global rate limits and size caps (
 - **New Sarvam key:** change `SARVAM_API_KEY`. Nothing else.
 - **Different LLM vendor:** any OpenAI-compatible endpoint works through env (`CHAT_BASE_URL`, `CHAT_API_KEY`, `CHAT_MODEL`, `CHAT_AUTH_HEADER=authorization`).
 - **Different STT/TTS vendor:** add one class implementing `SpeechToText` / `TextToSpeech` and one branch in `providers/index.ts`.
-- **No key at all:** mocks run the whole game (type your word instead of speaking).
+- **No key at all:** mocks run the whole game (type the first and last word instead of singing).
 
 ## Rules as implemented
 
@@ -75,12 +74,9 @@ Every route has a same-site check, per-IP and global rate limits and size caps (
 - The alphabet conjuncts **क्ष त्र ज्ञ श्र** count as letters (`पत्र → त्र`). A word starting with a conjunct can satisfy either the conjunct or its first consonant (`त्रिशूल` follows `पत्र` *or* a word ending in `त`).
 - Independent-vowel endings use the vowel; long and short pairs are merged (`नाई → इ`, so `इमली` or `ईमान` follow).
 - Nukta is ignored for matching (`ज़मीन` = `जमीन`), because STT output is inconsistent about it.
-- An invalid move costs a life and passes the turn; the required letter stays the same.
-- Timer: the 8 s clock stops when you stop recording; STT latency and tap-to-correct don't count.
-
-## Word list (word round at `/duel`)
-
-Day 1 uses a ~90-word **hand-written seed list** (`data/hi/seed-words.txt`) only to prove the loop. It will be replaced on Day 2 by an open-licensed Hindi list. Licence and source will be recorded here.
+- Vowel endings after another syllable also accept **य** (`जाए` is sung "jaa-ye"). Hard endings that start no song (**ण ङ ञ ळ**) fall back to the akshara before them (`गाणं → ग`, `वेळ → व`).
+- A song that starts with the wrong letter goes to the host (accept or miss). A repeated song (same title, or same first three words) scores nothing.
+- Turns: 10 s to start singing, up to 20 s of singing; Antu stops listening 1.6 s after the team stops.
 
 ## Measured results
 

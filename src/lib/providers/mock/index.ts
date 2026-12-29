@@ -22,6 +22,6 @@ export class MockTTS implements TextToSpeech {
 
 export class MockChat implements ChatModel {
   async complete() {
-    return ""; // opponent falls back to a random legal candidate + canned line
+    return ""; // callers fall back to their fixed lines
   }
 }

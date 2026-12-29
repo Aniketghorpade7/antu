@@ -63,6 +63,7 @@ export default function TeamMode() {
   const [heard, setHeard] = useState("");
   const [editing, setEditing] = useState(false);
   const [micNote, setMicNote] = useState("");
+  const [limitNote, setLimitNote] = useState(""); // daily game limit reached
   const [error, setError] = useState("");
   // listening clock + meter
   const [clock, setClock] = useState({ left: DEFAULT_VAD.startTimeoutMs / 1000, total: DEFAULT_VAD.startTimeoutMs / 1000, singing: false });
@@ -249,13 +250,16 @@ export default function TeamMode() {
 
   async function begin() {
     unlockAudio(); // inside the tap, before any await (mobile autoplay rules)
+    setError("");
+    setLimitNote("");
     try {
       const g = newTeamGame(names, rounds);
       // The mic request stays on the tap (mobile); the game pass is fetched alongside it.
       const [pass, mic] = await Promise.all([requestGame(), checkMic()]);
       if (!pass.ok) {
         if (mic.ok) mic.stream.getTracks().forEach((t) => t.stop());
-        setError(pass.message);
+        if (pass.limit) setLimitNote(pass.message);
+        else setError(pass.message);
         return;
       }
       micRef.current = mic.ok ? mic.stream : null;
@@ -295,16 +299,20 @@ export default function TeamMode() {
           </span>
         </header>
         <section className="setup-card">
-          <span className="lbl">Your AI Antakshari host</span>
-          <h1 className="serif">
-            Antakshari night, <i>hosted by Antu</i>
-          </h1>
-          <p className="hint">Teams sing, Antu listens, judges the last letter and keeps score. Just sing, no buttons needed.</p>
-          <div className="checks">
-            <span>Hands-free</span>
-            <span>2–4 teams</span>
-            <span>Hindi or Marathi host</span>
+          <div className="setup-intro">
+            <span className="lbl">Your AI Antakshari host</span>
+            <h1 className="serif">
+              Antakshari night, <i>hosted by Antu</i>
+            </h1>
+            <p className="hint">Teams sing, Antu listens, judges the last letter and keeps score. Just sing, no buttons needed.</p>
+            <div className="checks">
+              <span>Hands-free</span>
+              <span>2–4 teams</span>
+              <span>Hindi or Marathi host</span>
+            </div>
+            <p className="hint small fine">One shared screen. Antu never takes sides; the host can always overrule her. Each browser can play 2 games a day.</p>
           </div>
+          <div className="setup-form">
           <h3 className="serif">Teams</h3>
           {names.map((n, i) => (
             <div className="team-input" key={i}>
@@ -331,10 +339,17 @@ export default function TeamMode() {
           <button className="cta" onClick={begin}>
             Start Antakshari 🎤
           </button>
-          {error && <p className="bad">{error}</p>}
-          <p className="hint small">
-            One shared screen. Antu never takes sides; the host can always overrule her. Each browser can play 2 games a day. Prefer words? Try the <a href="/duel">word round</a>.
-          </p>
+          {limitNote && (
+            <Notice tone="limit" icon="🌙" title="That's your 2 games for today">
+              {limitNote}
+            </Notice>
+          )}
+          {error && (
+            <Notice tone="warn" icon="⚠️" title="Couldn't start the game">
+              {error}
+            </Notice>
+          )}
+          </div>
         </section>
       </main>
     );
@@ -539,9 +554,32 @@ export default function TeamMode() {
           <span>{antuSays}</span>
         </div>
       )}
-      {micNote && <p className="bad small">🎤 {micNote}</p>}
-      {error && <p className="bad small">{error}</p>}
+      {micNote && (
+        <Notice tone="warn" icon="🎤" title="The microphone is off" compact>
+          {micNote}
+        </Notice>
+      )}
+      {error && (
+        <Notice tone="warn" icon="⚠️" title="Something went wrong" compact>
+          {error}
+        </Notice>
+      )}
     </main>
+  );
+}
+
+/** A friendly message card (limit reached, mic off, errors) instead of bare red text. */
+function Notice({ tone, icon, title, compact, children }: { tone: "limit" | "warn"; icon: string; title: string; compact?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`notice ${tone}${compact ? " compact" : ""}`} role={tone === "warn" ? "alert" : "status"}>
+      <span className="notice-ico" aria-hidden>
+        {icon}
+      </span>
+      <div>
+        <strong>{title}</strong>
+        <p>{children}</p>
+      </div>
+    </div>
   );
 }
 

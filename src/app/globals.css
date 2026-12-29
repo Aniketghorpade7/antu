@@ -129,3 +129,61 @@ main.game input, main.setup input, main.game button, main.setup button { font-fa
 .topbar-right { display: flex; align-items: center; gap: 8px; }
 .mute { border: 1px solid var(--cream-line); background: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 15px; line-height: 1; cursor: pointer; }
 .mute:focus-visible { outline: 2px solid var(--raspberry); outline-offset: 2px; }
+
+/* ===== Notices: friendly message cards (limit reached, mic off, errors) ===== */
+.notice { display:flex; gap: 12px; align-items:flex-start; border-radius: 18px; padding: 14px 16px; margin: 12px 0 4px; border: 1px solid; text-align: left; }
+.notice strong { display:block; font-size: 15px; margin-bottom: 2px; }
+.notice p { margin: 0; font-size: 14px; line-height: 1.45; }
+.notice-ico { flex-shrink:0; width: 36px; height: 36px; border-radius: 50%; display:flex; align-items:center; justify-content:center; font-size: 18px; }
+.notice.limit { background: #F3EFFD; border-color: #CFC6F4; color: #3C3489; }
+.notice.limit .notice-ico { background: #fff; box-shadow: 0 0 0 1px #CFC6F4; }
+.notice.warn { background: var(--gold-soft); border-color: #F2D29A; color: #633806; }
+.notice.warn .notice-ico { background: #fff; box-shadow: 0 0 0 1px #F2D29A; }
+.notice.compact { margin: 8px 12px; padding: 10px 14px; }
+.notice.compact .notice-ico { width: 30px; height: 30px; font-size: 15px; }
+
+/* ===== Page frame: play area centred; floating notes behind it ===== */
+html, body { background: var(--cream); }
+main.game, main.setup { position: relative; z-index: 1; }
+.setup-intro .fine { margin-top: 14px; color: #8A5A6B; }
+
+.notes { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.notes span {
+  position: absolute; bottom: -60px; font-size: var(--s, 28px); color: var(--c); opacity: 0;
+  font-family: "Noto Sans Symbols 2", "Noto Sans Symbols", "Segoe UI Symbol", serif;
+  animation: note-rise var(--d, 18s) linear var(--delay, 0s) infinite;
+}
+@keyframes note-rise {
+  0%   { transform: translate(0, 0) rotate(-8deg); opacity: 0; }
+  10%  { opacity: .55; }
+  50%  { transform: translate(var(--sway, 30px), -55vh) rotate(10deg); }
+  90%  { opacity: .45; }
+  100% { transform: translate(0, -115vh) rotate(-6deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notes span { animation: none; opacity: .25; bottom: auto; top: var(--top, 50%); }
+}
+
+/* Large screens: centred card, two-column setup, no page scroll */
+@media (min-width: 900px) {
+  body { min-height: 100dvh; display: grid; place-items: center; overflow: hidden; }
+  main.game, main.setup { margin: 16px; width: min(1100px, calc(100vw - 32px)); }
+  main.setup { max-width: 980px; }
+  .setup-card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; align-items: start; padding: 32px 36px; }
+  .setup-intro { padding-top: 8px; }
+  .setup-card h1 { font-size: 46px; }
+  .setup-card h3:first-child { margin-top: 0; }
+  main.game { max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+  main.game .layout { flex: 1; min-height: 0; }
+  main.game .stage, main.game .side { overflow-y: auto; scrollbar-width: thin; }
+}
+/* Short large screens: tighten the game so it fits without scrolling */
+@media (min-width: 900px) and (max-height: 820px) {
+  .stage { padding-top: 4px; gap: 8px; }
+  .team-title { font-size: 32px; }
+  .orbit { width: 200px; height: 200px; }
+  .tile { min-width: 112px; height: 112px; border-radius: 28px; }
+  .tile .glyph { font-size: 58px; }
+  .setup-card { padding: 24px 32px; }
+  .setup-card h3 { margin: 14px 0 6px; }
+}

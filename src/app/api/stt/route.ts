@@ -25,7 +25,6 @@ export async function POST(req: Request) {
     const words = text.split(/\s+/).map(cleanWord).filter(Boolean);
     return NextResponse.json({
       heard: text,
-      word: words[0] ?? "", // kept for the /duel page
       firstWord: words[0] ?? "",
       lastWord: words.at(-1) ?? "",
       opening: words.slice(0, 3).join(" "),
