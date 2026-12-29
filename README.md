@@ -4,6 +4,8 @@
 
 Teams sing on one shared screen. **Antu**, a neutral AI host with a female voice, in **Hindi or Marathi**, listens, judges the ending akshara, keeps score and talks with the room the way a human anchor would. She never plays and never takes sides; humans always have the final say. Built for the Sarvam AI Year-End Hackathon (Dec 2026).
 
+**🎬 Demo video (2 min): [docs/demo.mp4](docs/demo.mp4)**, recorded live on the app: real Sarvam calls, real sung clips played in as the microphone, Antu's calls unedited.
+
 **▶ Live: https://antu-six.vercel.app** (works best in Chrome on a phone or laptop; allow the microphone)
 
 Full concept and rules: [docs/CONCEPT.md](docs/CONCEPT.md).
@@ -98,5 +100,5 @@ Day 1 uses a ~90-word **hand-written seed list** (`data/hi/seed-words.txt`) only
 - [x] Dec 25: akshara rule + tests, engine, provider seam, voice loop skeleton (mocks); concept locked
 - [x] Dec 27: STT-on-singing benchmark (92%); team mode; deployed; mobile mic fixes; credit protection
 - [x] Dec 28: hands-free turns; song cards; warm redesign; live checked reactions (Sarvam-105B); sound cues; **Marathi**
-- [ ] Dec 29: polish, demo video, submit
+- [x] Dec 29: demo video ([docs/demo.mp4](docs/demo.mp4)); final submission
 - Roadmap (not built): room-based karaoke across phones, theme rounds, *Antu Gaaye* (Antu sings)
